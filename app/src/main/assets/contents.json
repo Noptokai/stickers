@@ -1,0 +1,53 @@
+{
+  "android_play_store_link": "",
+  "ios_app_store_link": "",
+  "sticker_packs": [
+    {
+      "identifier": "1",
+      "name": "Cuppy",
+      "publisher": "Jane Doe",
+      "tray_image_file": "tray_Cuppy.png",
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "publisher_email": "",
+      "publisher_website": "",
+      "privacy_policy_website": "",
+      "license_agreement_website": "",
+      "stickers": [
+        {
+          "image_file": "01_Cuppy_smile.webp",
+          "emojis": [
+            "☕",
+            "🙂",
+            "😀"
+          ],
+          "accessibility_text": "A smiling, white cup contains a brown drink."
+        }
+      ]
+    },
+    {
+      "identifier": "2",
+      "name": "Together While Apart",
+      "publisher": "World Health Organization",
+      "tray_image_file": "01.png",
+      "image_data_version": "1",
+      "avoid_cache": false,
+      "publisher_email": "",
+      "publisher_website": "",
+      "privacy_policy_website": "",
+      "license_agreement_website": "",
+      "animated_sticker_pack": true,
+      "stickers": [
+        {
+          "image_file": "01_SendingLove.webp",
+          "emojis": [
+            "💕",
+            "😘",
+            "❤️"
+          ],
+          "accessibility_text": "A red paper heart is folded into an aerodynamic shape. It zooms around in a spiral."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.gradle
+.DS_Store
+.idea
+build/
+local.properties
+localhost/
+obj/
+*.iml
+Gemfile.lock
+_site/
+gradle
+gradlew
+gradlew.bat
