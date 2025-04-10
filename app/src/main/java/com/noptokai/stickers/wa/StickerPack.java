@@ -11,47 +11,44 @@ package com.noptokai.stickers.wa;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.List;
 
-public class StickerPack implements Parcelable {
-    final String identifier;
-    final String name;
-    final String publisher;
-    final String trayImageFile;
-    final String publisherEmail;
-    final String publisherWebsite;
-    final String privacyPolicyWebsite;
-    final String licenseAgreementWebsite;
-    final String imageDataVersion;
-    final boolean avoidCache;
-    final boolean animatedStickerPack;
+import lombok.Getter;
+import lombok.Setter;
 
-    String iosAppStoreLink;
-    private List<Sticker> stickers;
-    private long totalSize;
-    String androidPlayStoreLink;
-    private boolean isWhitelisted;
+@Getter
+@Setter
+public class StickerPack implements Parcelable, Serializable {
 
-    StickerPack(String identifier, String name, String publisher, String trayImageFile, String publisherEmail, String publisherWebsite, String privacyPolicyWebsite, String licenseAgreementWebsite, String imageDataVersion, boolean avoidCache, boolean animatedStickerPack) {
+    @Serial
+    private static final long serialVersionUID = 666001L;
+
+
+    String identifier;
+    String name;
+    String publisher;
+    String trayImageFile;
+    boolean animatedStickerPack;
+    List<Sticker> stickers;
+    boolean isWhitelisted;
+
+    final String publisherEmail = "";
+    final String publisherWebsite = "";
+    final String privacyPolicyWebsite = "";
+    final String licenseAgreementWebsite = "";
+    final String imageDataVersion = "1";
+    final boolean avoidCache = false;
+    final String iosAppStoreLink = "";
+    final String androidPlayStoreLink= "";
+
+    public StickerPack(String identifier, String name, String publisher, String trayImageFile, boolean animatedStickerPack) {
         this.identifier = identifier;
         this.name = name;
         this.publisher = publisher;
         this.trayImageFile = trayImageFile;
-        this.publisherEmail = publisherEmail;
-        this.publisherWebsite = publisherWebsite;
-        this.privacyPolicyWebsite = privacyPolicyWebsite;
-        this.licenseAgreementWebsite = licenseAgreementWebsite;
-        this.imageDataVersion = imageDataVersion;
-        this.avoidCache = avoidCache;
         this.animatedStickerPack = animatedStickerPack;
-    }
-
-    void setIsWhitelisted(boolean isWhitelisted) {
-        this.isWhitelisted = isWhitelisted;
-    }
-
-    boolean getIsWhitelisted() {
-        return isWhitelisted;
     }
 
     private StickerPack(Parcel in) {
@@ -59,17 +56,8 @@ public class StickerPack implements Parcelable {
         name = in.readString();
         publisher = in.readString();
         trayImageFile = in.readString();
-        publisherEmail = in.readString();
-        publisherWebsite = in.readString();
-        privacyPolicyWebsite = in.readString();
-        licenseAgreementWebsite = in.readString();
-        iosAppStoreLink = in.readString();
         stickers = in.createTypedArrayList(Sticker.CREATOR);
-        totalSize = in.readLong();
-        androidPlayStoreLink = in.readString();
         isWhitelisted = in.readByte() != 0;
-        imageDataVersion = in.readString();
-        avoidCache = in.readByte() != 0;
         animatedStickerPack = in.readByte() != 0;
     }
 
@@ -85,30 +73,6 @@ public class StickerPack implements Parcelable {
         }
     };
 
-    void setStickers(List<Sticker> stickers) {
-        this.stickers = stickers;
-        totalSize = 0;
-        for (Sticker sticker : stickers) {
-            totalSize += sticker.size;
-        }
-    }
-
-    void setAndroidPlayStoreLink(String androidPlayStoreLink) {
-        this.androidPlayStoreLink = androidPlayStoreLink;
-    }
-
-    void setIosAppStoreLink(String iosAppStoreLink) {
-        this.iosAppStoreLink = iosAppStoreLink;
-    }
-
-    List<Sticker> getStickers() {
-        return stickers;
-    }
-
-    long getTotalSize() {
-        return totalSize;
-    }
-
     @Override
     public int describeContents() {
         return 0;
@@ -120,17 +84,8 @@ public class StickerPack implements Parcelable {
         dest.writeString(name);
         dest.writeString(publisher);
         dest.writeString(trayImageFile);
-        dest.writeString(publisherEmail);
-        dest.writeString(publisherWebsite);
-        dest.writeString(privacyPolicyWebsite);
-        dest.writeString(licenseAgreementWebsite);
-        dest.writeString(iosAppStoreLink);
         dest.writeTypedList(stickers);
-        dest.writeLong(totalSize);
-        dest.writeString(androidPlayStoreLink);
         dest.writeByte((byte) (isWhitelisted ? 1 : 0));
-        dest.writeString(imageDataVersion);
-        dest.writeByte((byte) (avoidCache ? 1 : 0));
         dest.writeByte((byte) (animatedStickerPack ? 1 : 0));
     }
 }

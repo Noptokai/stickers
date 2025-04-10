@@ -11,24 +11,34 @@ package com.noptokai.stickers.wa;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import java.io.Serial;
+import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
-class Sticker implements Parcelable {
-    final String imageFileName;
-    final List<String> emojis;
-    final String accessibilityText;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class Sticker implements Parcelable, Serializable {
+
+
+    @Serial
+    private static final long serialVersionUID = 666002L;
+
+
+    String imageFileName;
+    final List<String> emojis = Collections.singletonList("");
+    final String accessibilityText = "";
     long size;
 
-    Sticker(String imageFileName, List<String> emojis, String accessibilityText) {
+    public Sticker(String imageFileName) {
         this.imageFileName = imageFileName;
-        this.emojis = emojis;
-        this.accessibilityText = accessibilityText;
     }
 
     private Sticker(Parcel in) {
         imageFileName = in.readString();
-        emojis = in.createStringArrayList();
-        accessibilityText = in.readString();
         size = in.readLong();
     }
 
@@ -44,10 +54,6 @@ class Sticker implements Parcelable {
         }
     };
 
-    public void setSize(long size) {
-        this.size = size;
-    }
-
     @Override
     public int describeContents() {
         return 0;
@@ -56,8 +62,6 @@ class Sticker implements Parcelable {
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(imageFileName);
-        dest.writeStringList(emojis);
-        dest.writeString(accessibilityText);
         dest.writeLong(size);
     }
 }
