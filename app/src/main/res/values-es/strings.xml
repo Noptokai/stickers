@@ -47,6 +47,16 @@
 
 	<!-- Text in the button to create a new sticker pack in the CreateStickerPackActivity -->
 	<string name="save_sticker_pack_button">Guardar paquete de stickers</string>
-	<!--  -->
+	<!-- Sticker pack saved confirmation message -->
 	<string name="saved_sticker_pack_text">¡Paquete de stickers guardado!</string>
+	<!-- Text to be shown on the button that user can click to delete the sticker pack -->
+	<string name="delete">Borrar</string>
+	<!-- Alert dialog message -->
+	<string name="dialog_delete_sticker_pack_message">¿Seguro que quieres borrar el pack de stickers?</string>
+	<!-- Alert dialog title -->
+	<string name="dialog_delete_sticker_pack_title">Confirmar la operación</string>
+	<!-- Alert dialog positive button -->
+	<string name="positive_button">Confirmar</string>
+	<!-- Alert dialog positive button -->
+	<string name="negative_button">Cancelar</string>
 </resources>

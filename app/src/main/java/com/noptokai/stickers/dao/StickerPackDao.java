@@ -69,6 +69,7 @@ public class StickerPackDao {
         this.internalStoragePath = context.getFilesDir().getPath();
         this.lastIdFilePath = Paths.get(context.getFilesDir().getPath(), LAST_ID_FILE);
         this.contentFilePath = Paths.get(context.getFilesDir().getPath(), CONTENT_FILE);
+        checkInternalStorage();
     }
 
     public StickerPacks getAll() throws IOException {
@@ -117,8 +118,8 @@ public class StickerPackDao {
             if(removed){
                 try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(Files.newOutputStream(contentFilePath))) {
                     objectOutputStream.writeObject(stickerPacks);
-                    rowsAffected = 1;
                 }
+                rowsAffected = 1;
                 cache(stickerPacks);
             }
         }
@@ -192,6 +193,12 @@ public class StickerPackDao {
         return countSuccess;
     }
 
+    public void deleteStickerPackAssets(@NonNull final String identifier) throws IOException {
+        final Path stickerPackDir = Paths.get(internalStoragePath, identifier);
+        deleteDirContents(stickerPackDir, identifier);
+        deleteDir(stickerPackDir, identifier);
+    }
+
     public void initStickerPackDirectory(@NonNull final String identifier) throws IOException {
         Path path = Paths.get(internalStoragePath, identifier);
         try{
@@ -212,6 +219,27 @@ public class StickerPackDao {
         }
         initContentFile();
         initLastIdFile();
+    }
+
+    private void checkInternalStorage(){
+        final String TAG = getClass().getSimpleName();
+        Log.d(TAG, "Internal storage contents:");
+        try (DirectoryStream<Path> dirStream = Files.newDirectoryStream(Paths.get(internalStoragePath))) {
+            dirStream.forEach(path -> {
+                if(Files.isDirectory(path)){
+                    Log.d(TAG, " - " + path.toString() + " (dir):");
+                    try (DirectoryStream<Path> subDir = Files.newDirectoryStream(path)) {
+                        subDir.forEach(subPath -> Log.d(TAG, "    - " + subPath.toString()));
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                }else{
+                    Log.d(TAG, " - " + path.toString());
+                }
+            });
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private StickerPacks readStickerPacks() throws IOException {

@@ -19,14 +19,15 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.StickerApp;
-import com.noptokai.stickers.ui.StickerPackDetailsActivity;
 import com.noptokai.stickers.entity.StickerPack;
+import com.noptokai.stickers.ui.StickerPackDetailsActivity;
 
 import java.util.List;
 
@@ -44,10 +45,16 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
     private int maxNumberOfStickersInARow;
     private int minMarginBetweenImages;
 
+    private final ActivityResultLauncher<Intent> stickerPackDetails;
 
-    public StickerPackListAdapter(@NonNull List<StickerPack> stickerPacks, @NonNull OnAddButtonClickedListener onAddButtonClickedListener) {
+
+    public StickerPackListAdapter(
+            @NonNull List<StickerPack> stickerPacks,
+            @NonNull OnAddButtonClickedListener onAddButtonClickedListener,
+            @NonNull ActivityResultLauncher<Intent> stickerPackDetails) {
         this.stickerPacks = stickerPacks;
         this.onAddButtonClickedListener = onAddButtonClickedListener;
+        this.stickerPackDetails = stickerPackDetails;
     }
 
     @NonNull
@@ -71,7 +78,7 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
             Intent intent = new Intent(view.getContext(), StickerPackDetailsActivity.class);
             intent.putExtra(StickerPackDetailsActivity.EXTRA_SHOW_UP_BUTTON, true);
             intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_DATA, (Parcelable) pack);
-            view.getContext().startActivity(intent);
+            stickerPackDetails.launch(intent);
         });
         viewHolder.imageRowView.removeAllViews();
         //if this sticker pack contains less stickers than the max, then take the smaller size.

@@ -93,6 +93,16 @@ public class StickerPackUseCase {
         return insertedStickerPack;
     }
 
+    public int deleteStickerPack(@NonNull final String identifier) throws StickerPackException {
+        try{
+            dao.deleteStickerPackAssets(identifier);
+            return dao.delete(identifier);
+        } catch (IOException e) {
+            logE("Could not delete sticker pack", e);
+            throw new StickerPackException(e);
+        }
+    }
+
     public byte[] getStickerBytes(@NonNull Context context, @NonNull final String identifier, @NonNull final String name) throws IOException {
         try (final InputStream inputStream = context.getContentResolver().openInputStream(getImageUri(identifier, name));
              final ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {

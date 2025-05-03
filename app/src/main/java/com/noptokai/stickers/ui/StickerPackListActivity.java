@@ -8,10 +8,14 @@
 
 package com.noptokai.stickers.ui;
 
+import static android.widget.Toast.LENGTH_LONG;
+
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -23,8 +27,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.entity.StickerPack;
+import com.noptokai.stickers.entity.StickerPackException;
 import com.noptokai.stickers.ui.components.StickerPackListAdapter;
 import com.noptokai.stickers.ui.components.StickerPackListItemViewHolder;
+import com.noptokai.stickers.usecase.StickerPackUseCase;
 import com.noptokai.stickers.util.WhitelistCheck;
 
 import java.lang.ref.WeakReference;
@@ -50,13 +56,22 @@ public class StickerPackListActivity extends AddStickerPackActivity {
     private final ActivityResultLauncher<Intent> createStickerPack =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::createStickerPackCallback);
 
+    private final ActivityResultLauncher<Intent> stickerPackDetails =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::stickerPackDetailsCallback);
+
+    private StickerPackUseCase stickerPackUseCase;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sticker_pack_list);
 
+        stickerPackUseCase = getAppContainer().useCase();
+
         stickerPackList = getIntent().getParcelableArrayListExtra(EXTRA_STICKER_PACK_LIST_DATA);
+        stickerPackList.forEach(stickerPack ->
+                Log.d(StickerPackListActivity.class.getSimpleName(), String.format("Loaded sticker pack with identifier %s", stickerPack.getIdentifier())));
         showStickerPackList();
 
         if (getSupportActionBar() != null) {
@@ -82,12 +97,15 @@ public class StickerPackListActivity extends AddStickerPackActivity {
         }
     }
 
+    private void stickerPackDetailsCallback(ActivityResult result){
+        if(result.getResultCode() == StickerPackDetailsActivity.RESULT_STICKER_PACK_DELETED){
+            reloadStickerPacks();
+        }
+    }
+
     private void createStickerPackCallback(ActivityResult result){
         if(result.getResultCode() == RESULT_OK){
-            Intent intent = result.getData();
-            assert intent != null;
-            stickerPackList.add(intent.getParcelableExtra(EXTRA_NEW_STICKER_PACK_DATA));
-            allStickerPacksListAdapter.notifyItemInserted(stickerPackList.size() - 1);
+            reloadStickerPacks();
         }
     }
 
@@ -114,7 +132,7 @@ public class StickerPackListActivity extends AddStickerPackActivity {
 
     private void showStickerPackList() {
         packRecyclerView = findViewById(R.id.sticker_pack_list);
-        allStickerPacksListAdapter = new StickerPackListAdapter(stickerPackList, onAddButtonClickedListener);
+        allStickerPacksListAdapter = new StickerPackListAdapter(stickerPackList, onAddButtonClickedListener, stickerPackDetails);
         packRecyclerView.setAdapter(allStickerPacksListAdapter);
         packLayoutManager = new LinearLayoutManager(getApplicationContext());
         packLayoutManager.setOrientation(RecyclerView.VERTICAL);
@@ -125,6 +143,18 @@ public class StickerPackListActivity extends AddStickerPackActivity {
         packRecyclerView.addItemDecoration(dividerItemDecoration);
         packRecyclerView.setLayoutManager(packLayoutManager);
         packRecyclerView.getViewTreeObserver().addOnGlobalLayoutListener(this::recalculateColumnCount);
+    }
+
+    private void reloadStickerPacks(){
+        try {
+            stickerPackList = (ArrayList<StickerPack>) stickerPackUseCase.getAll();
+        } catch (StickerPackException e) {
+            stickerPackList = new ArrayList<>();
+            Toast.makeText(this, "Couldn't load sticker packs", LENGTH_LONG).show();
+        }finally {
+            allStickerPacksListAdapter.setStickerPackList(stickerPackList);
+            allStickerPacksListAdapter.notifyDataSetChanged();
+        }
     }
 
 

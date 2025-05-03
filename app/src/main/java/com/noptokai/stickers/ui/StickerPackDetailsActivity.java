@@ -19,14 +19,17 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.entity.StickerPack;
+import com.noptokai.stickers.entity.StickerPackException;
 import com.noptokai.stickers.ui.components.StickerPreviewAdapter;
 import com.noptokai.stickers.usecase.StickerPackUseCase;
 import com.noptokai.stickers.util.WhitelistCheck;
@@ -35,6 +38,9 @@ import java.lang.ref.WeakReference;
 
 
 public class StickerPackDetailsActivity extends AddStickerPackActivity {
+
+
+    public static final int RESULT_STICKER_PACK_DELETED = 1;
 
     /**
      * Do not change below values of below 3 lines as this is also used by WhatsApp
@@ -100,6 +106,8 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(showUpButton);
             getSupportActionBar().setTitle(showUpButton ? getResources().getString(R.string.title_activity_sticker_pack_details_multiple_pack) : getResources().getQuantityString(R.plurals.title_activity_sticker_packs_list, 1));
         }
+
+        findViewById(R.id.delete_button).setOnClickListener(this::showDeleteAlertDialog);
     }
 
     @Override
@@ -116,6 +124,20 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void deleteStickerPack(View view) {
+        try{
+            int stickerPacksDeleted = stickerPackUseCase.deleteStickerPack(stickerPack.getIdentifier());
+            if(stickerPacksDeleted == 0){
+                Toast.makeText(view.getContext(), "Sticker pack wasn't found.", Toast.LENGTH_LONG).show();
+            }else if (stickerPacksDeleted == 1){
+                setResult(RESULT_STICKER_PACK_DELETED);
+                finish();
+            }
+        }catch(StickerPackException e){
+            Toast.makeText(view.getContext(), "Could not delete sticker pack", Toast.LENGTH_LONG).show();
+        }
     }
 
     private int countStickers(StickerPack stickerPack){
@@ -152,6 +174,19 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
                 stickerPreviewAdapter.notifyDataSetChanged();
             }
         }
+    }
+
+    private void showDeleteAlertDialog(final View view){
+        final StickerPackDetailsActivity activity = this;
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.Theme_AppCompat_Dialog_Alert);
+        builder
+                .setTitle(R.string.dialog_delete_sticker_pack_title)
+                .setMessage(R.string.dialog_delete_sticker_pack_message)
+                .setPositiveButton(R.string.positive_button, (dialog, id) ->
+                    activity.deleteStickerPack(view))
+                .setNegativeButton(R.string.negative_button, (dialog, id) -> {});
+        AlertDialog dialog = builder.create();
+        dialog.show();
     }
 
     private final RecyclerView.OnScrollListener dividerScrollListener = new RecyclerView.OnScrollListener() {
@@ -195,11 +230,9 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
         if (isWhitelisted) {
             addButton.setVisibility(View.GONE);
             alreadyAddedText.setVisibility(View.VISIBLE);
-            findViewById(R.id.sticker_pack_details_tap_to_preview).setVisibility(View.GONE);
         } else {
             addButton.setVisibility(View.VISIBLE);
             alreadyAddedText.setVisibility(View.GONE);
-            findViewById(R.id.sticker_pack_details_tap_to_preview).setVisibility(View.VISIBLE);
         }
     }
 

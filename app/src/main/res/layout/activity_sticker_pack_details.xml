@@ -166,17 +166,31 @@
                     android:focusable="false"
                     android:foreground="@android:color/transparent"
                     android:text="@string/add_to_whatsapp" />
-
-
             </FrameLayout>
 
-            <TextView
-                android:id="@+id/sticker_pack_details_tap_to_preview"
+            <FrameLayout
+                android:id="@+id/delete_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:background="@color/red"
                 android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="@string/sticker_pack_details_tap_to_preview" />
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/StickerPreviewButtonText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@android:color/transparent"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:foreground="@android:color/transparent"
+                    android:text="@string/delete" />
+            </FrameLayout>
         </LinearLayout>
 
 

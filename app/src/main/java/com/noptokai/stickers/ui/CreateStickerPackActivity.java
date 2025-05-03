@@ -11,10 +11,8 @@ package com.noptokai.stickers.ui;
 import static com.noptokai.stickers.util.Util.MIME_TYPE_PNG;
 import static com.noptokai.stickers.util.Util.MIME_TYPE_WEBP;
 
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Parcelable;
 import android.text.format.Formatter;
 import android.view.View;
 import android.view.ViewTreeObserver;
@@ -147,14 +145,12 @@ public class CreateStickerPackActivity extends BaseActivity {
         try {
             insertedStickerPack = stickerPackUseCase.createStickerPack(getApplicationContext(), newStickerPack);
         } catch (StickerPackException e) {
-            Toast.makeText(getApplicationContext(), "Could not create sticker pack", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Could not create sticker pack", Toast.LENGTH_LONG).show();
         }finally {
-            Intent intent = new Intent(this, StickerPackListActivity.class);
             if(insertedStickerPack != null){
-                intent.putExtra(StickerPackListActivity.EXTRA_NEW_STICKER_PACK_DATA, (Parcelable) insertedStickerPack);
-                setResult(RESULT_OK, intent);
+                setResult(RESULT_OK);
             }else{
-                setResult(RESULT_CANCELED, intent);
+                setResult(RESULT_CANCELED);
             }
             finish();
         }
