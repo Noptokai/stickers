@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".StickerApp"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
@@ -12,38 +13,43 @@
         android:theme="@style/AppTheme"
         tools:ignore="GoogleAppIndexingWarning">
         <activity
-            android:name=".wa.EntryActivity"
+            android:name=".ui.EntryActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".wa.StickerPackListActivity" />
+        <activity android:name=".ui.StickerPackListActivity" />
         <activity
-            android:name=".wa.StickerPackDetailsActivity"
-            android:parentActivityName=".wa.StickerPackListActivity"
+            android:name=".ui.StickerPackDetailsActivity"
+            android:parentActivityName=".ui.StickerPackListActivity"
             tools:ignore="UnusedAttribute">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".wa.StickerPackListActivity" />
+                android:value=".ui.StickerPackListActivity" />
         </activity>
         <activity
-            android:name=".wa.StickerPackInfoActivity"
+            android:name=".ui.StickerPackInfoActivity"
             android:label="@string/title_activity_sticker_pack_info"
-            android:parentActivityName=".wa.StickerPackDetailsActivity"
+            android:parentActivityName=".ui.StickerPackDetailsActivity"
             tools:ignore="UnusedAttribute">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".wa.StickerPackDetailsActivity" />
+                android:value=".ui.StickerPackDetailsActivity" />
+        </activity>
+        <activity
+            android:name=".ui.CreateStickerPackActivity"
+            android:label="@string/title_activity_create_sticker_pack"
+            tools:ignore="UnusedAttribute">
         </activity>
 
         <provider
-            android:name=".dao.CustomStickerContentProvider"
+            android:name=".provider.CustomStickerContentProvider"
             android:authorities="${contentProviderAuthority}"
             android:enabled="true"
             android:exported="true"
-            android:readPermission="com.whatsapp.sticker.READ" />
+            android:readPermission="com.whatsapp.sticker.READ"/>
     </application>
 
     <!-- to be able to query the whitelist status in WhatsApp 

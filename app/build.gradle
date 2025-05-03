@@ -1,7 +1,6 @@
 apply plugin: 'com.android.application'
 
 android {
-    //the compression of webp file during build causes problem with FileDescriptor in ContentProvider.
     compileSdkVersion 34
     defaultConfig {
         applicationId "com.noptokai.stickers"
@@ -10,7 +9,7 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        def contentProviderAuthority = applicationId + ".stickercontentprovider"
+        def contentProviderAuthority = applicationId + ".customstickercontentprovider"
         // Creates a placeholder property to use in the manifest.
         manifestPlaceholders =
                 [contentProviderAuthority: contentProviderAuthority]
@@ -42,9 +41,7 @@ android {
     }
 
     namespace 'com.noptokai.stickers'
-    androidResources {
-        noCompress 'webp'
-    }
+
 
     // Configures multiple APKs based on ABI.
     // see https://developer.android.com/studio/build/configure-apk-splits#configure-abi-split

@@ -6,7 +6,7 @@
     android:background="@color/infoPageBackgroundColor"
     android:orientation="vertical"
     android:paddingTop="8dp"
-    tools:context=".wa.StickerPackInfoActivity">
+    tools:context=".ui.StickerPackInfoActivity">
 
     <LinearLayout
         android:layout_width="match_parent"

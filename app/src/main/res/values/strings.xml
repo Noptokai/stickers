@@ -16,6 +16,8 @@
     <string name="title_activity_sticker_pack_details_multiple_pack">Sticker details</string>
     <!-- Title of the sticker pack info page which displays the webpage, email and privacy policy of the sticker pack -->
     <string name="title_activity_sticker_pack_info">Info</string>
+    <!-- Title of the sticker pack create page which allows to create a new sticker pack -->
+    <string name="title_activity_create_sticker_pack">Create sticker pack</string>
     <!-- Text of button that allows user to click to go to the webpage of the publisher -->
     <string name="view_webpage">View webpage</string>
     <!-- Text of button that allows user to click to send an email -->
@@ -40,4 +42,10 @@
     <string name="sticker_pack_animation_indicator" tools:ignore="MissingTranslation">Animated sticker pack</string>
     <!-- text we display at the end of sticker pack details page showing that users can tap sticker to see bigger version -->
     <string name="sticker_pack_details_tap_to_preview" tools:ignore="MissingTranslation">Tap to preview sticker</string>
+
+
+    <!-- Text in the button to create a new sticker pack in the CreateStickerPackActivity -->
+    <string name="save_sticker_pack_button">Save sticker pack</string>
+    <!--  -->
+    <string name="saved_sticker_pack_text">Sticker pack saved!</string>
 </resources>
