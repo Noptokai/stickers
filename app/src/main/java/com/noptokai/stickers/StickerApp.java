@@ -12,13 +12,15 @@ public class StickerApp extends Application {
     private AppContainer appContainer;
 
 
-    @Override public void onCreate() {
+    @Override
+    public void onCreate() {
         super.onCreate();
         Fresco.initialize(this);
         appContainer = new AppContainer(getApplicationContext());
     }
 
-    public AppContainer appContainer(){
+    public AppContainer appContainer() {
         return appContainer;
     }
+
 }

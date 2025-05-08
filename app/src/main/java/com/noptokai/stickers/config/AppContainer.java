@@ -16,11 +16,11 @@ public class AppContainer {
     private final StickerPackUseCase useCase;
 
 
-    public AppContainer(@NonNull Context context){
+    public AppContainer(@NonNull Context context) {
         useCase = new StickerPackUseCase(new StickerPackDao(context), new Validator(), new Mapper());
     }
 
-    public StickerPackUseCase useCase(){
+    public StickerPackUseCase useCase() {
         return useCase;
     }
 

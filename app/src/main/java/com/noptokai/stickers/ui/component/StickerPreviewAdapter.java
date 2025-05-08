@@ -6,13 +6,20 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.components;
+package com.noptokai.stickers.ui.component;
+
+import static com.noptokai.stickers.ui.component.StickerPackCardFragment.RAW_RESOURCES_PATH;
+import static com.noptokai.stickers.util.Constants.MIME_TYPE_WEBP;
 
 import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -20,52 +27,59 @@ import com.facebook.drawee.backends.pipeline.Fresco;
 import com.facebook.drawee.interfaces.DraweeController;
 import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
-import com.noptokai.stickers.entity.NewStickerPack;
+
+import java.util.List;
 
 
-public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPreviewViewHolder> {
+public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewViewHolder> {
 
 
+    public static final Uri ADD_STICKERS_BUTTON_IMAGE_URI = Uri.parse(RAW_RESOURCES_PATH + R.raw.add_stickers_button);
     private static final float COLLAPSED_STICKER_PREVIEW_BACKGROUND_ALPHA = 1f;
     private static final float EXPANDED_STICKER_PREVIEW_BACKGROUND_ALPHA = 0.2f;
-
-    @NonNull
-    private final NewStickerPack stickerPack;
 
     private final int cellSize;
     private final int cellLimit;
     private final int cellPadding;
     private final int errorResource;
-    private final SimpleDraweeView expandedStickerPreview;
-
-    private final LayoutInflater layoutInflater;
-    private RecyclerView recyclerView;
-    private View clickedStickerPreview;
     float expandedViewLeftX;
     float expandedViewTopY;
 
+    private final LayoutInflater layoutInflater;
+    private final SimpleDraweeView expandedStickerPreview;
+    private RecyclerView recyclerView;
+    private View clickedStickerPreview;
+    final TextView packSizeTextView;
 
-    public NewStickerPreviewAdapter(
+    private final List<Uri> stickerUris;
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickStickersLauncher;
+
+
+    public StickerPreviewAdapter(
             @NonNull final LayoutInflater layoutInflater,
             final int errorResource,
             final int cellSize,
             final int cellPadding,
-            @NonNull final NewStickerPack stickerPack,
-            final SimpleDraweeView expandedStickerView) {
+            @NonNull final List<Uri> stickerUris,
+            @NonNull final SimpleDraweeView expandedStickerView,
+            @NonNull final ActivityResultLauncher<PickVisualMediaRequest> pickStickersLauncher,
+            @NonNull final TextView packSizeTextView) {
         this.cellSize = cellSize;
         this.cellPadding = cellPadding;
         this.cellLimit = 0;
         this.layoutInflater = layoutInflater;
         this.errorResource = errorResource;
-        this.stickerPack = stickerPack;
+        this.stickerUris = stickerUris;
         this.expandedStickerPreview = expandedStickerView;
+        this.pickStickersLauncher = pickStickersLauncher;
+        this.packSizeTextView = packSizeTextView;
     }
 
     @NonNull
     @Override
-    public NewStickerPreviewViewHolder onCreateViewHolder(@NonNull final ViewGroup viewGroup, final int i) {
+    public StickerPreviewViewHolder onCreateViewHolder(@NonNull final ViewGroup viewGroup, final int i) {
         View itemView = layoutInflater.inflate(R.layout.sticker_image_item, viewGroup, false);
-        NewStickerPreviewViewHolder vh = new NewStickerPreviewViewHolder(itemView);
+        StickerPreviewViewHolder vh = new StickerPreviewViewHolder(itemView);
 
         ViewGroup.LayoutParams layoutParams = vh.stickerPreviewView.getLayoutParams();
         layoutParams.height = cellSize;
@@ -77,10 +91,15 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
     }
 
     @Override
-    public void onBindViewHolder(@NonNull final NewStickerPreviewViewHolder stickerPreviewViewHolder, final int i) {
+    public void onBindViewHolder(@NonNull final StickerPreviewViewHolder stickerPreviewViewHolder, final int i) {
         stickerPreviewViewHolder.stickerPreviewView.setImageResource(errorResource);
-        stickerPreviewViewHolder.stickerPreviewView.setImageURI(stickerPack.getStickerUris().get(i));
-        stickerPreviewViewHolder.stickerPreviewView.setOnClickListener(v -> expandPreview(i, stickerPreviewViewHolder.stickerPreviewView));
+        Uri stickerUri = stickerUris.get(i);
+        stickerPreviewViewHolder.stickerPreviewView.setImageURI(stickerUri);
+        if (ADD_STICKERS_BUTTON_IMAGE_URI.equals(stickerUri)) {
+            stickerPreviewViewHolder.stickerPreviewView.setOnClickListener(v -> pickStickersToAdd());
+        } else {
+            stickerPreviewViewHolder.stickerPreviewView.setOnClickListener(v -> expandPreview(i, stickerPreviewViewHolder.stickerPreviewView));
+        }
     }
 
     @Override
@@ -95,6 +114,20 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
         super.onDetachedFromRecyclerView(recyclerView);
         recyclerView.removeOnScrollListener(hideExpandedViewScrollListener);
         this.recyclerView = null;
+    }
+
+    @Override
+    public int getItemCount() {
+        int numberOfPreviewImagesInPack;
+        numberOfPreviewImagesInPack = stickerUris.size();
+        if (cellLimit > 0) {
+            return Math.min(numberOfPreviewImagesInPack, cellLimit);
+        }
+        return numberOfPreviewImagesInPack;
+    }
+
+    public static boolean isSticker(Uri uri) {
+        return !ADD_STICKERS_BUTTON_IMAGE_URI.equals(uri);
     }
 
     private final RecyclerView.OnScrollListener hideExpandedViewScrollListener =
@@ -120,8 +153,8 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
             final int recyclerViewWidth = recyclerView.getWidth();
             final int recyclerViewHeight = recyclerView.getHeight();
 
-            final NewStickerPreviewViewHolder clickedViewHolder =
-                    (NewStickerPreviewViewHolder)
+            final StickerPreviewViewHolder clickedViewHolder =
+                    (StickerPreviewViewHolder)
                             recyclerView.findViewHolderForAdapterPosition(selectedPosition);
             if (clickedViewHolder == null) {
                 hideExpandedStickerPreview();
@@ -158,7 +191,6 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
             expandedViewLeftX -= adjustmentX;
             expandedViewTopY -= adjustmentY;
 
-
             expandedStickerPreview.setX(expandedViewLeftX);
             expandedStickerPreview.setY(expandedViewTopY);
         }
@@ -174,7 +206,7 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
         if (expandedStickerPreview != null) {
             positionExpandedStickerPreview(position);
 
-            final Uri stickerAssetUri = stickerPack.getStickerUris().get(position);
+            final Uri stickerAssetUri = stickerUris.get(position);
             DraweeController controller = Fresco.newDraweeControllerBuilder()
                     .setUri(stickerAssetUri)
                     .setAutoPlayAnimations(true)
@@ -201,13 +233,31 @@ public class NewStickerPreviewAdapter extends RecyclerView.Adapter<NewStickerPre
         return expandedStickerPreview != null && expandedStickerPreview.getVisibility() == View.VISIBLE;
     }
 
-    @Override
-    public int getItemCount() {
-        int numberOfPreviewImagesInPack;
-        numberOfPreviewImagesInPack = stickerPack.getStickerUris().size();
-        if (cellLimit > 0) {
-            return Math.min(numberOfPreviewImagesInPack, cellLimit);
-        }
-        return numberOfPreviewImagesInPack;
+    private void pickStickersToAdd() {
+        pickStickersLauncher.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(new ActivityResultContracts.PickVisualMedia.SingleMimeType(MIME_TYPE_WEBP))
+                .build());
     }
+
+    protected void pickMultipleStickersCallback(final List<Uri> uriList) {
+        if (uriList != null && !uriList.isEmpty()) {
+            if (packSizeTextView != null) {
+                updatePackSize(uriList.size());
+            }
+            addStickerUris(uriList);
+            notifyDataSetChanged();
+        }
+    }
+
+    private void addStickerUris(List<Uri> uriList) {
+        if (uriList != null) {
+            stickerUris.addAll(uriList);
+        }
+    }
+
+    private void updatePackSize(int numStickersAdded) {
+        int currentSize = Integer.parseInt(packSizeTextView.getText().toString());
+        packSizeTextView.setText(String.valueOf(currentSize + numStickersAdded));
+    }
+
 }

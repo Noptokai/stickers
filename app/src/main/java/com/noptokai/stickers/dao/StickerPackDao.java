@@ -8,7 +8,9 @@
 
 package com.noptokai.stickers.dao;
 
-import static com.noptokai.stickers.util.Util.WEBP;
+import static android.content.ContentResolver.SCHEME_ANDROID_RESOURCE;
+import static com.noptokai.stickers.util.Constants.DEFAULT_TRAY_IMAGE_FILENAME;
+import static com.noptokai.stickers.util.Constants.WEBP_EXTENSION;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -50,9 +52,6 @@ import java.util.stream.Collectors;
 public class StickerPackDao {
 
 
-    public static final String RESOURCES_URI_SCHEME = "android.resource";
-    public static final String DEFAULT_TRAY_IMAGE_FILENAME = "default_tray_image.png";
-
     private static final String LAST_ID_FILE = "/last_id";
     private static final String CONTENT_FILE = "/pack_data";
 
@@ -64,23 +63,22 @@ public class StickerPackDao {
     private StickerPacks cachedStickerPacks;
 
 
-    public StickerPackDao(final Context context){
+    public StickerPackDao(@NonNull Context context) {
         this.contentResolver = context.getContentResolver();
         this.internalStoragePath = context.getFilesDir().getPath();
         this.lastIdFilePath = Paths.get(context.getFilesDir().getPath(), LAST_ID_FILE);
         this.contentFilePath = Paths.get(context.getFilesDir().getPath(), CONTENT_FILE);
-        checkInternalStorage();
     }
 
     public StickerPacks getAll() throws IOException {
         return cachedStickerPacks != null ? cachedStickerPacks : readStickerPacks();
     }
 
-    public Uri getImageUri(@NonNull final String identifier, @NonNull final String fileName){
+    public Uri getImageUri(@NonNull final String identifier, @NonNull String fileName) {
         return Uri.fromFile(new File(Paths.get(internalStoragePath, identifier, fileName).toString()));
     }
 
-    public StickerPack insert(@NonNull final StickerPack stickerPack) throws IOException {
+    public StickerPack insert(@NonNull StickerPack stickerPack) throws IOException {
         StickerPack insertedStickerPack;
         StickerPacks stickerPacks = getAll();
         stickerPacks.getStickerPackList().add(stickerPack);
@@ -99,7 +97,7 @@ public class StickerPackDao {
         Optional<StickerPack> optionalStickerPack = stickerPacks.getStickerPackList().stream()
                 .filter(stickerPack -> stickerPack.getIdentifier().equals(updatedStickerPack.getIdentifier()))
                 .findFirst();
-        if(optionalStickerPack.isPresent()){
+        if (optionalStickerPack.isPresent()) {
             try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(Files.newOutputStream(contentFilePath))) {
                 updateStickerPack(optionalStickerPack.get(), updatedStickerPack);
                 objectOutputStream.writeObject(stickerPacks);
@@ -110,12 +108,12 @@ public class StickerPackDao {
         return rowsAffected;
     }
 
-    public int delete(@NonNull String identifier) throws IOException {
+    public int delete(@NonNull final String identifier) throws IOException {
         int rowsAffected = 0;
-        if(!identifier.isEmpty()){
+        if (!identifier.isEmpty()) {
             StickerPacks stickerPacks = getAll();
             boolean removed = stickerPacks.getStickerPackList().removeIf(stickerPack -> stickerPack.getIdentifier().equals(identifier));
-            if(removed){
+            if (removed) {
                 try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(Files.newOutputStream(contentFilePath))) {
                     objectOutputStream.writeObject(stickerPacks);
                 }
@@ -127,14 +125,14 @@ public class StickerPackDao {
     }
 
     public String nextId() throws IOException {
-        try(BufferedReader reader = Files.newBufferedReader(lastIdFilePath)) {
+        try (BufferedReader reader = Files.newBufferedReader(lastIdFilePath)) {
             long lastId = Long.parseLong(reader.readLine());
             return String.valueOf(lastId + 1);
         }
     }
 
-    public void rollbackInsert(final String identifier, final int rollbackStepCount) throws IOException {
-        if(!TextUtils.isEmpty(identifier) && rollbackStepCount > 0){
+    public void rollbackInsert(@NonNull final String identifier, int rollbackStepCount) throws IOException {
+        if (!TextUtils.isEmpty(identifier) && rollbackStepCount > 0) {
             Path stickerPackDir = Paths.get(internalStoragePath, identifier);
             if (rollbackStepCount == 3) {
                 delete(identifier);
@@ -146,24 +144,24 @@ public class StickerPackDao {
         }
     }
 
-    public List<File> fetchStickersForPack(@NonNull String identifier){
+    public List<File> fetchStickersForPack(@NonNull final String identifier) {
         List<File> stickers = new ArrayList<>();
-        if(!identifier.isBlank()){
+        if (!identifier.isBlank()) {
             File stickerPackDir = new File(internalStoragePath + "/" + identifier);
-            if(stickerPackDir.exists()){
+            if (stickerPackDir.exists()) {
                 stickers.addAll(Arrays.stream(Objects.requireNonNull(
-                                stickerPackDir.listFiles((file, fileName) -> fileName.endsWith(WEBP))))
+                                stickerPackDir.listFiles((file, fileName) -> fileName.endsWith(WEBP_EXTENSION))))
                         .collect(Collectors.toList()));
             }
         }
         return stickers;
     }
 
-    public File fetchSticker(@NonNull String fileName, @NonNull String identifier){
+    public File fetchSticker(@NonNull String fileName, @NonNull final String identifier) {
         File sticker = null;
-        if(!identifier.isBlank()){
+        if (!identifier.isBlank()) {
             File stickerPackDir = new File(internalStoragePath + "/" + identifier);
-            if(stickerPackDir.exists()){
+            if (stickerPackDir.exists()) {
                 sticker = Arrays.stream(Objects.requireNonNull(
                                 stickerPackDir.listFiles((file, s) -> s.equals(fileName))))
                         .findFirst()
@@ -173,17 +171,17 @@ public class StickerPackDao {
         return sticker;
     }
 
-    public void saveTrayImageFile(@NonNull Context context, @NonNull Uri uri, @NonNull String identifier) throws IOException {
-        if(RESOURCES_URI_SCHEME.equals(uri.getScheme())){
+    public void saveTrayImageFile(@NonNull Context context, @NonNull Uri uri, @NonNull final String identifier) throws IOException {
+        if (SCHEME_ANDROID_RESOURCE.equals(uri.getScheme())) {
             saveImageFile(context, identifier);
-        }else {
+        } else {
             saveImageFile(uri, identifier);
         }
     }
 
-    public int saveStickerImageFiles(@NonNull final List<Uri> uriList, @NonNull final String identifier) {
+    public int saveStickerImageFiles(@NonNull List<Uri> uriList, @NonNull final String identifier) {
         int countSuccess = uriList.size();
-        for(Uri uri : uriList){
+        for (Uri uri : uriList) {
             try {
                 saveImageFile(uri, identifier);
             } catch (IOException e) {
@@ -201,11 +199,11 @@ public class StickerPackDao {
 
     public void initStickerPackDirectory(@NonNull final String identifier) throws IOException {
         Path path = Paths.get(internalStoragePath, identifier);
-        try{
+        try {
             Files.createDirectory(path);
-        }catch (FileAlreadyExistsException e){
+        } catch (FileAlreadyExistsException e) {
             Log.d(getClass().getSimpleName(), "Dir contents:");
-            try(DirectoryStream<Path> dirStream = Files.newDirectoryStream(path)){
+            try (DirectoryStream<Path> dirStream = Files.newDirectoryStream(path)) {
                 dirStream.forEach(p -> Log.d(getClass().getSimpleName(), p.toString()));
             }
             throw new IOException(e);
@@ -214,32 +212,11 @@ public class StickerPackDao {
     }
 
     public void initStorageFiles() throws IOException {
-        if(Files.exists(contentFilePath) || Files.exists(lastIdFilePath)){
+        if (Files.exists(contentFilePath) || Files.exists(lastIdFilePath)) {
             throw new IllegalStateException("Storage files already exist");
         }
         initContentFile();
         initLastIdFile();
-    }
-
-    private void checkInternalStorage(){
-        final String TAG = getClass().getSimpleName();
-        Log.d(TAG, "Internal storage contents:");
-        try (DirectoryStream<Path> dirStream = Files.newDirectoryStream(Paths.get(internalStoragePath))) {
-            dirStream.forEach(path -> {
-                if(Files.isDirectory(path)){
-                    Log.d(TAG, " - " + path.toString() + " (dir):");
-                    try (DirectoryStream<Path> subDir = Files.newDirectoryStream(path)) {
-                        subDir.forEach(subPath -> Log.d(TAG, "    - " + subPath.toString()));
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                }else{
-                    Log.d(TAG, " - " + path.toString());
-                }
-            });
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     private StickerPacks readStickerPacks() throws IOException {
@@ -252,45 +229,45 @@ public class StickerPackDao {
         }
     }
 
-    private void saveImageFile(Uri uri, String identifier) throws IOException {
+    private void saveImageFile(Uri uri, @NonNull final String identifier) throws IOException {
         String fileName = Util.getFileName(contentResolver, uri);
         Path newFilePath = Paths.get(internalStoragePath, identifier, fileName);
         Files.copy(contentResolver.openInputStream(uri), newFilePath);
     }
 
-    private void saveImageFile(Context context, String identifier) throws IOException {
+    private void saveImageFile(Context context, @NonNull final String identifier) throws IOException {
         Path newFilePath = Paths.get(internalStoragePath, identifier, DEFAULT_TRAY_IMAGE_FILENAME);
-        try(InputStream is = context.getResources().openRawResource(R.raw.default_tray_image)){
+        try (InputStream is = context.getResources().openRawResource(R.raw.default_tray_image)) {
             Files.copy(is, newFilePath);
         }
     }
 
-    private void updateStickerPack(StickerPack currentStickerPack, StickerPack updatedStickerPack){
-        if(!currentStickerPack.getName().equals(updatedStickerPack.getName())){
+    private void updateStickerPack(StickerPack currentStickerPack, StickerPack updatedStickerPack) {
+        if (!currentStickerPack.getName().equals(updatedStickerPack.getName())) {
             currentStickerPack.setName(updatedStickerPack.getName());
         }
-        if(!currentStickerPack.getPublisher().equals(updatedStickerPack.getPublisher())){
+        if (!currentStickerPack.getPublisher().equals(updatedStickerPack.getPublisher())) {
             currentStickerPack.setPublisher(updatedStickerPack.getPublisher());
         }
-        if(!currentStickerPack.getTrayImageFile().equals(updatedStickerPack.getTrayImageFile())){
+        if (!currentStickerPack.getTrayImageFile().equals(updatedStickerPack.getTrayImageFile())) {
             currentStickerPack.setTrayImageFile(updatedStickerPack.getTrayImageFile());
         }
-        if(currentStickerPack.isAnimatedStickerPack() != updatedStickerPack.isAnimatedStickerPack()){
+        if (currentStickerPack.isAnimatedStickerPack() != updatedStickerPack.isAnimatedStickerPack()) {
             currentStickerPack.setAnimatedStickerPack(updatedStickerPack.isAnimatedStickerPack());
         }
     }
 
-    private void cache(StickerPacks stickerPacks){
+    private void cache(StickerPacks stickerPacks) {
         if (stickerPacks != null) {
             cachedStickerPacks = stickerPacks;
         }
     }
 
-    private void deleteDirContents(final Path dir, final String identifier) throws IOException {
+    private void deleteDirContents(Path dir, @NonNull final String identifier) throws IOException {
         try (DirectoryStream<Path> dirStream = Files.newDirectoryStream(dir)) {
             dirStream.forEach(p -> {
                 try {
-                    if(!Files.deleteIfExists(p)){
+                    if (!Files.deleteIfExists(p)) {
                         logE("Can not delete file " + identifier + "/" + p.getFileName() + " because it doesn't exist", null);
                     }
                 } catch (IOException e) {
@@ -300,26 +277,26 @@ public class StickerPackDao {
         }
     }
 
-    private void deleteDir(final Path dir, final String identifier) throws IOException {
-        if(!Files.deleteIfExists(dir)){
-            logE("Can not delete directory with identifier="+identifier+" because it doesn't exist", null);
+    private void deleteDir(Path dir, @NonNull final String identifier) throws IOException {
+        if (!Files.deleteIfExists(dir)) {
+            logE("Can not delete directory with identifier=" + identifier + " because it doesn't exist", null);
         }
     }
 
-    private void updateLastId(final String id) throws IOException {
-        try(BufferedWriter writer = Files.newBufferedWriter(lastIdFilePath)) {
+    private void updateLastId(@NonNull final String id) throws IOException {
+        try (BufferedWriter writer = Files.newBufferedWriter(lastIdFilePath)) {
             writer.write(id);
         }
     }
 
-    private void renameFilesIfAlreadyExist(String identifier, NewStickerPack newStickerPack){
+    private void renameFilesIfAlreadyExist(@NonNull final String identifier, NewStickerPack newStickerPack) {
         updateFileNameIfExists(Util.getFileName(contentResolver, newStickerPack.getTrayIconImageUri()), identifier);
         newStickerPack.getStickerUris().forEach(uri -> updateFileNameIfExists(Util.getFileName(contentResolver, uri), identifier));
     }
 
-    private String updateFileNameIfExists(String fileName, String identifier){
+    private String updateFileNameIfExists(String fileName, @NonNull final String identifier) {
         File currentFile = new File(internalStoragePath + "/" + identifier + "/" + fileName);
-        if(currentFile.exists()){
+        if (currentFile.exists()) {
             final String regex = "\\.";
             return fileName.split(regex)[0] + System.currentTimeMillis() + fileName.split(regex)[1];
         }
@@ -339,7 +316,7 @@ public class StickerPackDao {
         }
     }
 
-    private static void logE(String msg, Throwable e){
+    private static void logE(String msg, Throwable e) {
         Log.e(StickerPackDao.class.getSimpleName(), msg, e);
     }
 }

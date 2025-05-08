@@ -1,129 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_marginTop="8dp"
     android:layout_marginBottom="@dimen/preview_side_margin"
-    android:orientation="vertical">
+    android:paddingHorizontal="@dimen/preview_side_margin">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/constraintLayout"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/sticker_pack_card_fragment_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/preview_side_margin"
-        android:layout_marginLeft="@dimen/preview_side_margin"
-        android:layout_marginEnd="@dimen/preview_side_margin"
-        android:layout_marginRight="@dimen/preview_side_margin"
-        android:layout_marginBottom="24dp">
+        android:layout_marginTop="8dp"
+        app:layout_constraintTop_toTopOf="parent">
 
-
-        <ImageView
-            android:id="@+id/tray_image"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginLeft="16dp"
-            android:layout_marginTop="8dp"
-            android:contentDescription="@string/tray_image_content_description"
-            android:src="@color/colorAccent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:src="@color/colorAccent" />
-
-        <TextView
-            android:id="@+id/pack_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/margin_from_tray_to_name"
-            android:layout_marginLeft="@dimen/margin_from_tray_to_name"
-            android:layout_marginTop="8dp"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toEndOf="@+id/tray_image"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Pack Name" />
-
-        <ImageView
-            android:id="@+id/sticker_pack_animation_indicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginLeft="4dp"
-            android:contentDescription="@string/sticker_pack_animation_indicator"
-            android:src="@drawable/animated_pack_indicator"
-            app:layout_constraintBottom_toBottomOf="@+id/pack_name"
-            app:layout_constraintStart_toEndOf="@+id/pack_name"
-            app:layout_constraintTop_toTopOf="@+id/pack_name"
-            app:tint="@color/animatedStickerIndicator" />
-
-        <TextView
-            android:id="@+id/author"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/margin_from_tray_to_name"
-            android:layout_marginLeft="@dimen/margin_from_tray_to_name"
-            android:layout_marginTop="16dp"
-            app:layout_constraintStart_toEndOf="@+id/tray_image"
-            app:layout_constraintTop_toBottomOf="@+id/pack_name"
-            tools:text="Author" />
-
-        <TextView
-            android:id="@+id/pack_size"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/margin_from_tray_to_name"
-            android:layout_marginLeft="@dimen/margin_from_tray_to_name"
-            app:layout_constraintStart_toEndOf="@+id/tray_image"
-            app:layout_constraintTop_toBottomOf="@+id/author"
-            tools:text="Size" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <com.noptokai.stickers.ui.components.BottomFadingRecyclerView
-            android:id="@+id/sticker_list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:fadingEdgeLength="@dimen/fading_edge_length"
-            android:paddingStart="@dimen/preview_side_margin"
-            android:paddingLeft="@dimen/preview_side_margin"
-            android:paddingEnd="@dimen/preview_side_margin"
-            android:paddingRight="@dimen/preview_side_margin"
-            android:requiresFadingEdge="vertical" />
-
-        <com.facebook.drawee.view.SimpleDraweeView
-            android:id="@+id/sticker_details_expanded_sticker"
-            android:layout_width="128dp"
-            android:layout_height="128dp"
-            android:scaleType="centerCrop"
-            android:visibility="invisible" />
-
-        <View
-            android:id="@+id/divider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:alpha="0.1"
-            android:background="#000000"
-            android:visibility="invisible"
-            tools:visibility="visible" />
-
-    </FrameLayout>
+    </androidx.fragment.app.FragmentContainerView>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/preview_side_margin"
-        android:layout_marginLeft="@dimen/preview_side_margin"
-        android:layout_marginEnd="@dimen/preview_side_margin"
-        android:layout_marginRight="@dimen/preview_side_margin"
-        android:minHeight="60dp">
+        android:minHeight="60dp"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <TextView
             android:id="@+id/already_added_text"
@@ -160,12 +58,12 @@
                     android:layout_gravity="center"
                     android:background="@android:color/transparent"
                     android:clickable="false"
-                    android:drawableStart="@drawable/sticker_3rdparty_wa"
-                    android:drawableLeft="@drawable/sticker_3rdparty_wa"
                     android:drawablePadding="8dp"
                     android:focusable="false"
                     android:foreground="@android:color/transparent"
-                    android:text="@string/add_to_whatsapp" />
+                    android:text="@string/add_to_whatsapp"
+                    app:drawableStartCompat="@drawable/sticker_3rdparty_wa" />
+
             </FrameLayout>
 
             <FrameLayout
@@ -173,8 +71,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
-                android:background="@color/red"
                 android:layout_marginTop="8dp"
+                android:background="@color/red"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackgroundBorderless"
@@ -190,9 +88,11 @@
                     android:focusable="false"
                     android:foreground="@android:color/transparent"
                     android:text="@string/delete" />
+
             </FrameLayout>
+
         </LinearLayout>
 
-
     </FrameLayout>
-</LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

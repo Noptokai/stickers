@@ -106,7 +106,7 @@ public class WA_StickerPackValidator {
             throw new IllegalStateException("publisher email does not seem valid, email is: " + stickerPack.getPublisherEmail());
         }
         try {
-            final byte[] stickerAssetBytes = ((StickerApp)context.getApplicationContext()).appContainer().useCase().getStickerBytes(context, stickerPack.getIdentifier(), stickerPack.getTrayImageFile());
+            final byte[] stickerAssetBytes = ((StickerApp) context.getApplicationContext()).appContainer().useCase().getStickerBytes(context, stickerPack.getIdentifier(), stickerPack.getTrayImageFile());
             if (stickerAssetBytes.length > TRAY_IMAGE_FILE_SIZE_MAX_KB * KB_IN_BYTES) {
                 throw new IllegalStateException("tray image should be less than " + TRAY_IMAGE_FILE_SIZE_MAX_KB + " KB, tray image file: " + stickerPack.getTrayImageFile());
             }
@@ -156,7 +156,7 @@ public class WA_StickerPackValidator {
 
     private static void validateStickerFile(@NonNull Context context, @NonNull String identifier, @NonNull final String fileName, final boolean animatedStickerPack) throws IllegalStateException {
         try {
-            final byte[] stickerInBytes = ((StickerApp)context.getApplicationContext()).appContainer().useCase().getStickerBytes(context, identifier, fileName);
+            final byte[] stickerInBytes = ((StickerApp) context.getApplicationContext()).appContainer().useCase().getStickerBytes(context, identifier, fileName);
             if (!animatedStickerPack && stickerInBytes.length > STATIC_STICKER_FILE_LIMIT_KB * KB_IN_BYTES) {
                 throw new IllegalStateException("static sticker should be less than " + STATIC_STICKER_FILE_LIMIT_KB + "KB, current file is " + stickerInBytes.length / KB_IN_BYTES + " KB, sticker pack identifier: " + identifier + ", filename: " + fileName);
             }

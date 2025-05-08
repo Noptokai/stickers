@@ -12,29 +12,25 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.text.format.Formatter;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewTreeObserver;
-import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.entity.StickerPack;
 import com.noptokai.stickers.entity.StickerPackException;
-import com.noptokai.stickers.ui.components.StickerPreviewAdapter;
+import com.noptokai.stickers.ui.component.StickerPackCardFragment;
 import com.noptokai.stickers.usecase.StickerPackUseCase;
 import com.noptokai.stickers.util.WhitelistCheck;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 
 public class StickerPackDetailsActivity extends AddStickerPackActivity {
@@ -49,25 +45,21 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
     public static final String EXTRA_STICKER_PACK_AUTHORITY = "sticker_pack_authority";
     public static final String EXTRA_STICKER_PACK_NAME = "sticker_pack_name";
 
+    public static final String EXTRA_STICKER_PACK_PUBLISHER = "sticker_pack_publisher";
+    public static final String EXTRA_STICKER_PACK_TRAY_IMAGE_URI = "sticker_pack_tray_image_uri";
+    public static final String EXTRA_STICKER_PACK_STICKER_URIS = "sticker_pack_sticker_uris";
+    public static final String EXTRA_STICKER_PACK_ANIMATION = "sticker_pack_animation";
     public static final String EXTRA_STICKER_PACK_WEBSITE = "sticker_pack_website";
     public static final String EXTRA_STICKER_PACK_EMAIL = "sticker_pack_email";
     public static final String EXTRA_STICKER_PACK_PRIVACY_POLICY = "sticker_pack_privacy_policy";
     public static final String EXTRA_STICKER_PACK_LICENSE_AGREEMENT = "sticker_pack_license_agreement";
-    public static final String EXTRA_STICKER_PACK_TRAY_ICON = "sticker_pack_tray_icon";
-    public static final String EXTRA_SHOW_UP_BUTTON = "show_up_button";
-    public static final String EXTRA_STICKER_PACK_DATA = "sticker_pack";
 
-    private RecyclerView recyclerView;
-    private GridLayoutManager layoutManager;
-    private StickerPreviewAdapter stickerPreviewAdapter;
     private View addButton;
     private View alreadyAddedText;
-    private View divider;
-    private int numColumns;
     private WhiteListCheckAsyncTask whiteListCheckAsyncTask;
 
-    private StickerPack stickerPack;
     private StickerPackUseCase stickerPackUseCase;
+    private StickerPack stickerPack;
 
 
     @Override
@@ -76,140 +68,44 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
         setContentView(R.layout.activity_sticker_pack_details);
 
         this.stickerPackUseCase = getAppContainer().useCase();
+        stickerPack = getIntent().getParcelableExtra(StickerPackListActivity.EXTRA_STICKER_PACK);
+        addStickerPackCardFragment(savedInstanceState);
 
-        boolean showUpButton = getIntent().getBooleanExtra(EXTRA_SHOW_UP_BUTTON, false);
-        stickerPack = getIntent().getParcelableExtra(EXTRA_STICKER_PACK_DATA);
-
-        divider = findViewById(R.id.divider);
-        addButton = findViewById(R.id.add_to_whatsapp_button);
         alreadyAddedText = findViewById(R.id.already_added_text);
-
-        layoutManager = new GridLayoutManager(this, 1);
-        recyclerView = findViewById(R.id.sticker_list);
-        recyclerView.setLayoutManager(layoutManager);
-        recyclerView.getViewTreeObserver().addOnGlobalLayoutListener(pageLayoutListener);
-        recyclerView.addOnScrollListener(dividerScrollListener);
-        if (stickerPreviewAdapter == null) {
-            SimpleDraweeView expandedStickerView = findViewById(R.id.sticker_details_expanded_sticker);
-            stickerPreviewAdapter = new StickerPreviewAdapter(getLayoutInflater(), R.drawable.sticker_error, getResources().getDimensionPixelSize(R.dimen.sticker_pack_details_image_size), getResources().getDimensionPixelSize(R.dimen.sticker_pack_details_image_padding), stickerPack, expandedStickerView);
-            recyclerView.setAdapter(stickerPreviewAdapter);
-        }
-
-        ((TextView)findViewById(R.id.pack_name)).setText(stickerPack.getName());
-        ((TextView)findViewById(R.id.author)).setText(stickerPack.getPublisher());
-        ((ImageView)findViewById(R.id.tray_image)).setImageURI(stickerPackUseCase.getImageUri(stickerPack.getIdentifier(), stickerPack.getTrayImageFile()));
-        ((TextView)findViewById(R.id.pack_size)).setText(Formatter.formatShortFileSize(this, countStickers(stickerPack)));
-        findViewById(R.id.sticker_pack_animation_indicator).setVisibility(stickerPack.isAnimatedStickerPack() ? View.VISIBLE : View.GONE);
-
+        addButton = findViewById(R.id.add_to_whatsapp_button);
         addButton.setOnClickListener(v -> addStickerPackToWhatsApp(stickerPack.getIdentifier(), stickerPack.getName()));
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(showUpButton);
-            getSupportActionBar().setTitle(showUpButton ? getResources().getString(R.string.title_activity_sticker_pack_details_multiple_pack) : getResources().getQuantityString(R.plurals.title_activity_sticker_packs_list, 1));
-        }
-
         findViewById(R.id.delete_button).setOnClickListener(this::showDeleteAlertDialog);
-    }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.toolbar, menu);
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.action_info && stickerPack != null) {
-            Uri trayIconUri = stickerPackUseCase.getImageUri(stickerPack.getIdentifier(), stickerPack.getTrayImageFile());
-            launchInfoActivity(stickerPack.getPublisherWebsite(), stickerPack.getPublisherEmail(), stickerPack.getPrivacyPolicyWebsite(), stickerPack.getLicenseAgreementWebsite(), trayIconUri.toString());
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
-    private void deleteStickerPack(View view) {
-        try{
-            int stickerPacksDeleted = stickerPackUseCase.deleteStickerPack(stickerPack.getIdentifier());
-            if(stickerPacksDeleted == 0){
-                Toast.makeText(view.getContext(), "Sticker pack wasn't found.", Toast.LENGTH_LONG).show();
-            }else if (stickerPacksDeleted == 1){
-                setResult(RESULT_STICKER_PACK_DELETED);
-                finish();
-            }
-        }catch(StickerPackException e){
-            Toast.makeText(view.getContext(), "Could not delete sticker pack", Toast.LENGTH_LONG).show();
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle(R.string.title_activity_sticker_pack_details);
         }
     }
 
-    private int countStickers(StickerPack stickerPack){
-        int totalStickers = 0;
-        if(stickerPack.getStickers() != null){
-            totalStickers = stickerPack.getStickers().size();
-        }
-        return totalStickers;
-    }
-
-    private void launchInfoActivity(String publisherWebsite, String publisherEmail, String privacyPolicyWebsite, String licenseAgreementWebsite, String trayIconUriString) {
-        Intent intent = new Intent(StickerPackDetailsActivity.this, StickerPackInfoActivity.class);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_ID, stickerPack.getIdentifier());
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_WEBSITE, publisherWebsite);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_EMAIL, publisherEmail);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_PRIVACY_POLICY, privacyPolicyWebsite);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_LICENSE_AGREEMENT, licenseAgreementWebsite);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_TRAY_ICON, trayIconUriString);
-        startActivity(intent);
-    }
-
-    private final ViewTreeObserver.OnGlobalLayoutListener pageLayoutListener = new ViewTreeObserver.OnGlobalLayoutListener() {
-        @Override
-        public void onGlobalLayout() {
-            setNumColumns(recyclerView.getWidth() / recyclerView.getContext().getResources().getDimensionPixelSize(R.dimen.sticker_pack_details_image_size));
-        }
-    };
-
-    private void setNumColumns(int numColumns) {
-        if (this.numColumns != numColumns) {
-            layoutManager.setSpanCount(numColumns);
-            this.numColumns = numColumns;
-            if (stickerPreviewAdapter != null) {
-                stickerPreviewAdapter.notifyDataSetChanged();
-            }
+    private void addStickerPackCardFragment(Bundle savedInstanceState) {
+        Bundle stickerPackBundle = buildStickerPackCardFragmentBundle();
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .add(R.id.sticker_pack_card_fragment_container, StickerPackCardFragment.class, stickerPackBundle)
+                    .commit();
         }
     }
 
-    private void showDeleteAlertDialog(final View view){
-        final StickerPackDetailsActivity activity = this;
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.Theme_AppCompat_Dialog_Alert);
-        builder
-                .setTitle(R.string.dialog_delete_sticker_pack_title)
-                .setMessage(R.string.dialog_delete_sticker_pack_message)
-                .setPositiveButton(R.string.positive_button, (dialog, id) ->
-                    activity.deleteStickerPack(view))
-                .setNegativeButton(R.string.negative_button, (dialog, id) -> {});
-        AlertDialog dialog = builder.create();
-        dialog.show();
+    @NonNull
+    private Bundle buildStickerPackCardFragmentBundle() {
+        Bundle bundle = new Bundle();
+        bundle.putString(EXTRA_STICKER_PACK_NAME, stickerPack.getName());
+        bundle.putString(EXTRA_STICKER_PACK_PUBLISHER, stickerPack.getPublisher());
+        bundle.putString(EXTRA_STICKER_PACK_TRAY_IMAGE_URI, stickerPackUseCase.getImageUri(
+                stickerPack.getIdentifier(), stickerPack.getTrayImageFile()).toString());
+        List<String> stickerUris = stickerPack.getStickers().stream()
+                .map(sticker -> stickerPackUseCase.getImageUri(stickerPack.getIdentifier(), sticker.getImageFileName()).toString())
+                .collect(Collectors.toList());
+        bundle.putStringArrayList(EXTRA_STICKER_PACK_STICKER_URIS, (ArrayList<String>) stickerUris);
+        bundle.putBoolean(EXTRA_STICKER_PACK_ANIMATION, stickerPack.isAnimatedStickerPack());
+        return bundle;
     }
-
-    private final RecyclerView.OnScrollListener dividerScrollListener = new RecyclerView.OnScrollListener() {
-
-        @Override
-        public void onScrollStateChanged(@NonNull final RecyclerView recyclerView, final int newState) {
-            super.onScrollStateChanged(recyclerView, newState);
-            updateDivider(recyclerView);
-        }
-
-        @Override
-        public void onScrolled(@NonNull final RecyclerView recyclerView, final int dx, final int dy) {
-            super.onScrolled(recyclerView, dx, dy);
-            updateDivider(recyclerView);
-        }
-
-        private void updateDivider(RecyclerView recyclerView) {
-            boolean showDivider = recyclerView.computeVerticalScrollOffset() > 0;
-            if (divider != null) {
-                divider.setVisibility(showDivider ? View.VISIBLE : View.INVISIBLE);
-            }
-        }
-    };
 
     @Override
     protected void onResume() {
@@ -224,6 +120,61 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
         if (whiteListCheckAsyncTask != null && !whiteListCheckAsyncTask.isCancelled()) {
             whiteListCheckAsyncTask.cancel(true);
         }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.toolbar, menu);
+        return super.onCreateOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_info && stickerPack != null) {
+            Uri trayImageUri = stickerPackUseCase.getImageUri(stickerPack.getIdentifier(), stickerPack.getTrayImageFile());
+            launchInfoActivity(stickerPack.getPublisherWebsite(), stickerPack.getPublisherEmail(), stickerPack.getPrivacyPolicyWebsite(), stickerPack.getLicenseAgreementWebsite(), trayImageUri.toString());
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void deleteStickerPack(View view) {
+        try {
+            int stickerPacksDeleted = stickerPackUseCase.deleteStickerPack(stickerPack.getIdentifier());
+            if (stickerPacksDeleted == 0) {
+                Toast.makeText(view.getContext(), "Sticker pack wasn't found.", Toast.LENGTH_LONG).show();
+            } else if (stickerPacksDeleted == 1) {
+                setResult(RESULT_STICKER_PACK_DELETED);
+                finish();
+            }
+        } catch (StickerPackException e) {
+            Toast.makeText(view.getContext(), "Could not delete sticker pack", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void launchInfoActivity(String publisherWebsite, String publisherEmail, String privacyPolicyWebsite, String licenseAgreementWebsite, String trayImageUriString) {
+        Intent intent = new Intent(StickerPackDetailsActivity.this, StickerPackInfoActivity.class);
+        intent.putExtra(EXTRA_STICKER_PACK_ID, stickerPack.getIdentifier());
+        intent.putExtra(EXTRA_STICKER_PACK_WEBSITE, publisherWebsite);
+        intent.putExtra(EXTRA_STICKER_PACK_EMAIL, publisherEmail);
+        intent.putExtra(EXTRA_STICKER_PACK_PRIVACY_POLICY, privacyPolicyWebsite);
+        intent.putExtra(EXTRA_STICKER_PACK_LICENSE_AGREEMENT, licenseAgreementWebsite);
+        intent.putExtra(EXTRA_STICKER_PACK_TRAY_IMAGE_URI, trayImageUriString);
+        startActivity(intent);
+    }
+
+    private void showDeleteAlertDialog(final View view) {
+        final StickerPackDetailsActivity activity = this;
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.Theme_AppCompat_Dialog_Alert);
+        builder
+                .setTitle(R.string.dialog_delete_sticker_pack_title)
+                .setMessage(R.string.dialog_delete_sticker_pack_message)
+                .setPositiveButton(R.string.positive_button, (dialog, id) ->
+                        activity.deleteStickerPack(view))
+                .setNegativeButton(R.string.negative_button, (dialog, id) -> {
+                });
+        AlertDialog dialog = builder.create();
+        dialog.show();
     }
 
     private void updateAddUI(Boolean isWhitelisted) {

@@ -40,6 +40,7 @@
         </activity>
         <activity
             android:name=".ui.CreateStickerPackActivity"
+            android:parentActivityName=".ui.StickerPackListActivity"
             android:label="@string/title_activity_create_sticker_pack"
             tools:ignore="UnusedAttribute">
         </activity>

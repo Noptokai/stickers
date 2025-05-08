@@ -1,6 +1,7 @@
 package com.noptokai.stickers.util;
 
-import static com.noptokai.stickers.util.Util.WEBP;
+
+import static com.noptokai.stickers.util.Constants.WEBP_EXTENSION;
 
 import android.content.Context;
 import android.text.TextUtils;
@@ -55,7 +56,7 @@ public class Validator {
         if (TextUtils.isEmpty(imageFile)) {
             throw new IllegalStateException("sticker image_file cannot be empty");
         }
-        if (!imageFile.endsWith(WEBP)) {
+        if (!imageFile.endsWith(WEBP_EXTENSION)) {
             throw new IllegalStateException("image file for stickers should be webp files, image file is: " + imageFile);
         }
         if (imageFile.contains("..") || imageFile.contains("/")) {

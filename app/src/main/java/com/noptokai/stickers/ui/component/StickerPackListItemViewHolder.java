@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.components;
+package com.noptokai.stickers.ui.component;
 
 import android.view.View;
 import android.widget.ImageView;
@@ -24,7 +24,7 @@ public class StickerPackListItemViewHolder extends RecyclerView.ViewHolder {
     final View container;
     final TextView titleView;
     final TextView publisherView;
-    final TextView filesizeView;
+    final TextView fileSizeView;
     final ImageView addButton;
     final ImageView animatedStickerPackIndicator;
     public final LinearLayout imageRowView;
@@ -35,7 +35,7 @@ public class StickerPackListItemViewHolder extends RecyclerView.ViewHolder {
         container = itemView;
         titleView = itemView.findViewById(R.id.sticker_pack_title);
         publisherView = itemView.findViewById(R.id.sticker_pack_publisher);
-        filesizeView = itemView.findViewById(R.id.sticker_pack_filesize);
+        fileSizeView = itemView.findViewById(R.id.sticker_pack_filesize);
         addButton = itemView.findViewById(R.id.add_button_on_list);
         imageRowView = itemView.findViewById(R.id.sticker_packs_list_item_image_list);
         animatedStickerPackIndicator = itemView.findViewById(R.id.sticker_pack_animation_indicator);

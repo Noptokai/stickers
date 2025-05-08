@@ -17,7 +17,7 @@ public class StickerPacks implements Serializable {
     private ArrayList<StickerPack> stickerPackList;
 
 
-    public StickerPacks(){
+    public StickerPacks() {
         stickerPackList = new ArrayList<>();
     }
 

@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.components;
+package com.noptokai.stickers.ui.component;
 
 import android.view.View;
 
@@ -16,13 +16,13 @@ import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 
 
-class NewStickerPreviewViewHolder extends RecyclerView.ViewHolder {
+public class StickerPreviewViewHolder extends RecyclerView.ViewHolder {
 
 
     final SimpleDraweeView stickerPreviewView;
 
 
-    NewStickerPreviewViewHolder(final View itemView) {
+    StickerPreviewViewHolder(final View itemView) {
         super(itemView);
         stickerPreviewView = itemView.findViewById(R.id.sticker_preview);
     }

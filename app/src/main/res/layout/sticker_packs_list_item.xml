@@ -19,10 +19,8 @@
         android:id="@+id/add_button_on_list"
         android:layout_width="48dp"
         android:layout_height="48dp"
+        android:layout_marginVertical="8dp"
         android:layout_marginStart="8dp"
-        android:layout_marginLeft="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
         android:background="?attr/selectableItemBackground"
         android:contentDescription="@string/add_button_content_description"
         android:scaleType="center"
@@ -55,11 +53,10 @@
             android:id="@+id/sticker_pack_animation_indicator"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:src="@drawable/animated_pack_indicator"
-            app:tint="@color/animatedStickerIndicator"
             android:layout_marginStart="4dp"
-            android:layout_marginLeft="4dp"
-            android:contentDescription="@string/sticker_pack_animation_indicator" />
+            android:contentDescription="@string/sticker_pack_animation_indicator"
+            android:src="@drawable/animated_pack_indicator"
+            app:tint="@color/animatedStickerIndicator" />
 
 
         <TextView
@@ -68,7 +65,6 @@
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_marginStart="4dp"
-            android:layout_marginLeft="4dp"
             android:ellipsize="end"
             android:maxWidth="120dp"
             tools:text="petellison" />

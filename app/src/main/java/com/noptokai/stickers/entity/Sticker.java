@@ -11,6 +11,8 @@ package com.noptokai.stickers.entity;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.annotation.NonNull;
+
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Arrays;
@@ -29,12 +31,12 @@ public class Sticker implements Parcelable, Serializable {
     private static final long serialVersionUID = 666002L;
 
     private String imageFileName;
-    private final List<String> emojis = Arrays.asList("😆","🤣","😂");
+    private final List<String> emojis = Arrays.asList("😆", "🤣", "😂");
     private final String accessibilityText = "";
     private long size;
 
 
-    public Sticker(String imageFileName) {
+    public Sticker(@NonNull String imageFileName) {
         this.imageFileName = imageFileName;
     }
 
@@ -45,7 +47,7 @@ public class Sticker implements Parcelable, Serializable {
 
     public static final Creator<Sticker> CREATOR = new Creator<>() {
         @Override
-        public Sticker createFromParcel(Parcel in) {
+        public Sticker createFromParcel(@NonNull Parcel in) {
             return new Sticker(in);
         }
 
@@ -61,7 +63,7 @@ public class Sticker implements Parcelable, Serializable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(imageFileName);
         dest.writeLong(size);
     }

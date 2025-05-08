@@ -1,5 +1,6 @@
 package com.noptokai.stickers.usecase;
 
+import static com.noptokai.stickers.provider.CustomStickerContentProvider.EXTRA_NEW_STICKER_PACK;
 import static com.noptokai.stickers.provider.CustomStickerContentProvider.METHOD_ADD_NEW_STICKER_PACK;
 
 import android.content.Context;
@@ -14,7 +15,6 @@ import com.noptokai.stickers.dao.StickerPackDao;
 import com.noptokai.stickers.entity.NewStickerPack;
 import com.noptokai.stickers.entity.StickerPack;
 import com.noptokai.stickers.entity.StickerPackException;
-import com.noptokai.stickers.ui.StickerPackListActivity;
 import com.noptokai.stickers.util.Mapper;
 import com.noptokai.stickers.util.Validator;
 
@@ -34,13 +34,13 @@ public class StickerPackUseCase {
     private final Mapper mapper;
 
 
-    public StickerPackUseCase(@NonNull final StickerPackDao dao, @NonNull final Validator validator, @NonNull final Mapper mapper){
+    public StickerPackUseCase(@NonNull StickerPackDao dao, @NonNull Validator validator, @NonNull Mapper mapper) {
         this.dao = dao;
         this.validator = validator;
         this.mapper = mapper;
     }
 
-    public Uri getImageUri(@NonNull final String identifier, @NonNull final String fileName){
+    public Uri getImageUri(@NonNull final String identifier, @NonNull String fileName) {
         return dao.getImageUri(identifier, fileName);
     }
 
@@ -62,7 +62,7 @@ public class StickerPackUseCase {
         }
     }
 
-    public File fetchSticker(@NonNull String fileName, @NonNull String identifier){
+    public File fetchSticker(@NonNull String fileName, @NonNull final String identifier) {
         return dao.fetchSticker(fileName, identifier);
     }
 
@@ -71,7 +71,7 @@ public class StickerPackUseCase {
         validator.validateNewStickerPack(context, newStickerPack);
         String identifier = null;
         int rollbackStepCount = 0;
-        try{
+        try {
             identifier = dao.nextId();
             validator.validateIdentifier(identifier);
 
@@ -85,7 +85,7 @@ public class StickerPackUseCase {
             rollbackStepCount++;
 
             addToContentProvider(context, insertedStickerPack);
-        } catch (IOException e){
+        } catch (IOException e) {
             logE("Could not create sticker pack", e);
             rollbackInsert(identifier, rollbackStepCount);
             throw new StickerPackException(e);
@@ -94,7 +94,7 @@ public class StickerPackUseCase {
     }
 
     public int deleteStickerPack(@NonNull final String identifier) throws StickerPackException {
-        try{
+        try {
             dao.deleteStickerPackAssets(identifier);
             return dao.delete(identifier);
         } catch (IOException e) {
@@ -103,7 +103,7 @@ public class StickerPackUseCase {
         }
     }
 
-    public byte[] getStickerBytes(@NonNull Context context, @NonNull final String identifier, @NonNull final String name) throws IOException {
+    public byte[] getStickerBytes(@NonNull Context context, @NonNull final String identifier, @NonNull String name) throws IOException {
         try (final InputStream inputStream = context.getContentResolver().openInputStream(getImageUri(identifier, name));
              final ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
             if (inputStream == null) {
@@ -119,23 +119,23 @@ public class StickerPackUseCase {
         }
     }
 
-    private void addToContentProvider(@NonNull Context context, StickerPack newStickerPack) {
+    private void addToContentProvider(Context context, StickerPack newStickerPack) {
         Bundle bundle = new Bundle();
-        bundle.putParcelable(StickerPackListActivity.EXTRA_NEW_STICKER_PACK_DATA, newStickerPack);
+        bundle.putParcelable(EXTRA_NEW_STICKER_PACK, newStickerPack);
         context.getContentResolver().call(
                 BuildConfig.CONTENT_PROVIDER_AUTHORITY, METHOD_ADD_NEW_STICKER_PACK, null, bundle);
     }
 
-    private void saveImageFiles(@NonNull Context context, String identifier, NewStickerPack newStickerPack) throws IOException {
+    private void saveImageFiles(Context context, final String identifier, NewStickerPack newStickerPack) throws IOException {
         dao.saveTrayImageFile(context, newStickerPack.getTrayIconImageUri(), identifier);
         int totalStickers = newStickerPack.getStickerUris().size();
         int numStickersSaved = dao.saveStickerImageFiles(newStickerPack.getStickerUris(), identifier);
-        if(numStickersSaved != totalStickers){
-            logE(String.format(Locale.getDefault(),"Only %d of %d stickers have been saved", numStickersSaved, totalStickers), null);
+        if (numStickersSaved != totalStickers) {
+            logE(String.format(Locale.getDefault(), "Only %d of %d stickers have been saved", numStickersSaved, totalStickers), null);
         }
     }
 
-    private void rollbackInsert(final String identifier, int rollbackStepCount){
+    private void rollbackInsert(final String identifier, int rollbackStepCount) {
         try {
             dao.rollbackInsert(identifier, rollbackStepCount);
         } catch (IOException ex) {
@@ -143,7 +143,7 @@ public class StickerPackUseCase {
         }
     }
 
-    private static void logE(String msg, Throwable e){
+    private static void logE(String msg, Throwable e) {
         Log.e(StickerPackUseCase.class.getSimpleName(), msg, e);
     }
 }

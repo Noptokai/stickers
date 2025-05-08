@@ -29,8 +29,8 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
-    public AppContainer getAppContainer(){
-        return ((StickerApp)getApplication()).appContainer();
+    public AppContainer getAppContainer() {
+        return ((StickerApp) getApplication()).appContainer();
     }
 
     public static final class MessageDialogFragment extends DialogFragment {

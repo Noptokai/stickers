@@ -2,6 +2,8 @@ package com.noptokai.stickers.entity;
 
 import android.net.Uri;
 
+import androidx.annotation.NonNull;
+
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -23,7 +25,7 @@ public class NewStickerPack implements Serializable {
     private boolean animatedStickerPack;
     private final List<Uri> stickerUris = new ArrayList<>();
 
-    public void addStickers(List<Uri> stickerUris){
+    public void addStickers(@NonNull List<Uri> stickerUris) {
         this.stickerUris.addAll(stickerUris);
     }
 }

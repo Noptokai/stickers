@@ -10,6 +10,9 @@ package com.noptokai.stickers.entity;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -27,12 +30,13 @@ public class StickerPack implements Parcelable, Serializable {
     @Serial
     private static final long serialVersionUID = 666001L;
 
-    private String identifier;
+    @NonNull
+    private final String identifier;
     private String name;
     private String publisher;
     private String trayImageFile;
-    private boolean animatedStickerPack;
     private List<Sticker> stickers;
+    private boolean animatedStickerPack;
     private boolean isWhitelisted;
 
     private final String publisherEmail = "";
@@ -42,10 +46,16 @@ public class StickerPack implements Parcelable, Serializable {
     private final String imageDataVersion = "1";
     private final boolean avoidCache = false;
     private final String iosAppStoreLink = "";
-    private final String androidPlayStoreLink= "";
+    private final String androidPlayStoreLink = "";
 
 
-    public StickerPack(String identifier, String name, String publisher, String trayImageFile, boolean animatedStickerPack, List<Sticker> stickers) {
+    public StickerPack(
+            @NonNull final String identifier,
+            @NonNull String name,
+            @NonNull String publisher,
+            @NonNull String trayImageFile,
+            @NonNull List<Sticker> stickers,
+            boolean animatedStickerPack) {
         this.identifier = identifier;
         this.name = name;
         this.publisher = publisher;
@@ -55,18 +65,18 @@ public class StickerPack implements Parcelable, Serializable {
     }
 
     public StickerPack(Parcel in) {
-        identifier = in.readString();
+        identifier = readId(in);
         name = in.readString();
         publisher = in.readString();
         trayImageFile = in.readString();
         stickers = in.createTypedArrayList(Sticker.CREATOR);
-        isWhitelisted = in.readByte() != 0;
         animatedStickerPack = in.readByte() != 0;
+        isWhitelisted = in.readByte() != 0;
     }
 
     public static final Creator<StickerPack> CREATOR = new Creator<>() {
         @Override
-        public StickerPack createFromParcel(Parcel in) {
+        public StickerPack createFromParcel(@NonNull Parcel in) {
             return new StickerPack(in);
         }
 
@@ -82,13 +92,21 @@ public class StickerPack implements Parcelable, Serializable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(identifier);
         dest.writeString(name);
         dest.writeString(publisher);
         dest.writeString(trayImageFile);
         dest.writeTypedList(stickers);
-        dest.writeByte((byte) (isWhitelisted ? 1 : 0));
         dest.writeByte((byte) (animatedStickerPack ? 1 : 0));
+        dest.writeByte((byte) (isWhitelisted ? 1 : 0));
+    }
+
+    private String readId(@NonNull Parcel in) {
+        final String id = in.readString();
+        if (TextUtils.isEmpty(id)) {
+            throw new IllegalStateException("id can not be null");
+        }
+        return id;
     }
 }

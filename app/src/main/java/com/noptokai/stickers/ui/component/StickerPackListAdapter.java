@@ -6,12 +6,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.components;
+package com.noptokai.stickers.ui.component;
+
 
 import android.content.Context;
 import android.content.Intent;
 import android.os.Parcelable;
-import android.text.format.Formatter;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -28,6 +28,7 @@ import com.noptokai.stickers.R;
 import com.noptokai.stickers.StickerApp;
 import com.noptokai.stickers.entity.StickerPack;
 import com.noptokai.stickers.ui.StickerPackDetailsActivity;
+import com.noptokai.stickers.ui.StickerPackListActivity;
 
 import java.util.List;
 
@@ -38,20 +39,19 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
 
 
     @NonNull
-    @Getter
-    private List<StickerPack> stickerPacks;
-    @NonNull
     private final OnAddButtonClickedListener onAddButtonClickedListener;
+    private final ActivityResultLauncher<Intent> stickerPackDetails;
     private int maxNumberOfStickersInARow;
     private int minMarginBetweenImages;
-
-    private final ActivityResultLauncher<Intent> stickerPackDetails;
+    @NonNull
+    @Getter
+    private List<StickerPack> stickerPacks;
 
 
     public StickerPackListAdapter(
-            @NonNull List<StickerPack> stickerPacks,
-            @NonNull OnAddButtonClickedListener onAddButtonClickedListener,
-            @NonNull ActivityResultLauncher<Intent> stickerPackDetails) {
+            @NonNull final List<StickerPack> stickerPacks,
+            @NonNull final OnAddButtonClickedListener onAddButtonClickedListener,
+            @NonNull final ActivityResultLauncher<Intent> stickerPackDetails) {
         this.stickerPacks = stickerPacks;
         this.onAddButtonClickedListener = onAddButtonClickedListener;
         this.stickerPackDetails = stickerPackDetails;
@@ -71,23 +71,23 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
         StickerPack pack = stickerPacks.get(index);
         final Context context = viewHolder.publisherView.getContext();
         viewHolder.publisherView.setText(pack.getPublisher());
-        viewHolder.filesizeView.setText(Formatter.formatShortFileSize(context, pack.getStickers().size()));
+        viewHolder.fileSizeView.setText(String.valueOf(pack.getStickers().size()));
 
         viewHolder.titleView.setText(pack.getName());
         viewHolder.container.setOnClickListener(view -> {
             Intent intent = new Intent(view.getContext(), StickerPackDetailsActivity.class);
-            intent.putExtra(StickerPackDetailsActivity.EXTRA_SHOW_UP_BUTTON, true);
-            intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_DATA, (Parcelable) pack);
+            intent.putExtra(StickerPackListActivity.EXTRA_STICKER_PACK, (Parcelable) pack);
             stickerPackDetails.launch(intent);
         });
         viewHolder.imageRowView.removeAllViews();
+
         //if this sticker pack contains less stickers than the max, then take the smaller size.
         int actualNumberOfStickersToShow = Math.min(maxNumberOfStickersInARow, pack.getStickers().size());
         for (int i = 0; i < actualNumberOfStickersToShow; i++) {
             final SimpleDraweeView rowImage = (SimpleDraweeView) LayoutInflater.from(context).inflate(R.layout.sticker_packs_list_image_item, viewHolder.imageRowView, false);
             rowImage.setImageURI(
-                    ((StickerApp)context.getApplicationContext()).appContainer().useCase()
-                        .getImageUri(pack.getIdentifier(), pack.getStickers().get(i).getImageFileName()));
+                    ((StickerApp) context.getApplicationContext()).appContainer().useCase()
+                            .getImageUri(pack.getIdentifier(), pack.getStickers().get(i).getImageFileName()));
             final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rowImage.getLayoutParams();
             final int marginBetweenImages = minMarginBetweenImages - lp.leftMargin - lp.rightMargin;
             if (i != actualNumberOfStickersToShow - 1 && marginBetweenImages > 0) { //do not set the margin for the last image
@@ -121,7 +121,7 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
         void onAddButtonClicked(StickerPack stickerPack);
     }
 
-    private void setAddButtonAppearance(ImageView addButton, StickerPack pack) {
+    private void setAddButtonAppearance(ImageView addButton, final StickerPack pack) {
         if (pack.isWhitelisted()) {
             addButton.setImageResource(R.drawable.sticker_3rdparty_added);
             addButton.setClickable(false);

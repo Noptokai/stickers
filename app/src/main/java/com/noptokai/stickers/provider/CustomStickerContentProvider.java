@@ -8,8 +8,10 @@
 
 package com.noptokai.stickers.provider;
 
+import static com.noptokai.stickers.util.Constants.MIME_TYPE_PNG;
+import static com.noptokai.stickers.util.Constants.MIME_TYPE_WEBP;
+
 import android.content.ContentProvider;
-import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.UriMatcher;
 import android.content.res.AssetFileDescriptor;
@@ -29,9 +31,8 @@ import com.noptokai.stickers.StickerApp;
 import com.noptokai.stickers.entity.Sticker;
 import com.noptokai.stickers.entity.StickerPack;
 import com.noptokai.stickers.entity.StickerPackException;
-import com.noptokai.stickers.ui.StickerPackListActivity;
+import com.noptokai.stickers.ui.EntryActivity;
 import com.noptokai.stickers.usecase.StickerPackUseCase;
-import com.noptokai.stickers.util.Util;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -64,8 +65,7 @@ public class CustomStickerContentProvider extends ContentProvider {
     public static final String STICKER_FILE_NAME_IN_QUERY = "sticker_file_name";
     public static final String STICKER_FILE_EMOJI_IN_QUERY = "sticker_emoji";
     public static final String STICKER_FILE_ACCESSIBILITY_TEXT_IN_QUERY = "sticker_accessibility_text";
-
-    public static final Uri AUTHORITY_URI = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(BuildConfig.CONTENT_PROVIDER_AUTHORITY).appendPath(CustomStickerContentProvider.METADATA).build();
+    public static final String EXTRA_NEW_STICKER_PACK = "new_sticker_pack";
 
     /**
      * Do not change the values in the UriMatcher because otherwise, WhatsApp will not be able to fetch the stickers from the ContentProvider.
@@ -125,27 +125,30 @@ public class CustomStickerContentProvider extends ContentProvider {
     public String getType(@NonNull Uri uri) {
         final int matchCode = MATCHER.match(uri);
         return switch (matchCode) {
-            case METADATA_CODE -> "vnd.android.cursor.dir/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + METADATA;
-            case METADATA_CODE_FOR_SINGLE_PACK -> "vnd.android.cursor.item/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + METADATA;
-            case STICKERS_CODE -> "vnd.android.cursor.dir/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + STICKERS;
-            case STICKERS_ASSET_CODE -> Util.MIME_TYPE_WEBP;
-            case STICKER_PACK_TRAY_ICON_CODE -> Util.MIME_TYPE_PNG;
+            case METADATA_CODE ->
+                    "vnd.android.cursor.dir/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + METADATA;
+            case METADATA_CODE_FOR_SINGLE_PACK ->
+                    "vnd.android.cursor.item/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + METADATA;
+            case STICKERS_CODE ->
+                    "vnd.android.cursor.dir/vnd." + BuildConfig.CONTENT_PROVIDER_AUTHORITY + "." + STICKERS;
+            case STICKERS_ASSET_CODE -> MIME_TYPE_WEBP;
+            case STICKER_PACK_TRAY_ICON_CODE -> MIME_TYPE_PNG;
             default -> throw new IllegalArgumentException("Unknown URI: " + uri);
         };
     }
 
     @Override
     public Bundle call(@NonNull String method, String arg, Bundle extras) {
-        if(METHOD_INIT_PROVIDER.equals(method)) {
-            initProvider(extras.getParcelableArrayList(StickerPackListActivity.EXTRA_STICKER_PACK_LIST_DATA));
+        if (METHOD_INIT_PROVIDER.equals(method)) {
+            initProvider(extras.getParcelableArrayList(EntryActivity.EXTRA_STICKER_PACK_LIST));
         } else if (METHOD_ADD_NEW_STICKER_PACK.equals(method)) {
-            addNewStickerPackToMatcher(extras.getParcelable(StickerPackListActivity.EXTRA_NEW_STICKER_PACK_DATA));
+            addNewStickerPackToMatcher(extras.getParcelable(EXTRA_NEW_STICKER_PACK));
         }
         return null;
     }
 
     public void initProvider(List<StickerPack> stickerPackList) {
-        if(!initialized) {
+        if (!initialized) {
             stickerPackUseCase = ((StickerApp) Objects.requireNonNull(getContext()).getApplicationContext()).appContainer().useCase();
 
             final String authority = BuildConfig.CONTENT_PROVIDER_AUTHORITY;
@@ -168,11 +171,11 @@ public class CustomStickerContentProvider extends ContentProvider {
         }
     }
 
-    public void addNewStickerPackToMatcher(final StickerPack newStickerPack){
+    public void addNewStickerPackToMatcher(@NonNull StickerPack newStickerPack) {
         addStickerPackAssetUris(newStickerPack);
     }
 
-    private void addStickerPackAssetUris(@NonNull final StickerPack stickerPack) {
+    private void addStickerPackAssetUris(@NonNull StickerPack stickerPack) {
         final String authority = BuildConfig.CONTENT_PROVIDER_AUTHORITY;
         MATCHER.addURI(authority, STICKERS_ASSET + "/" + stickerPack.getIdentifier() + "/" + stickerPack.getTrayImageFile(), STICKER_PACK_TRAY_ICON_CODE);
         for (Sticker sticker : stickerPack.getStickers()) {
@@ -194,7 +197,7 @@ public class CustomStickerContentProvider extends ContentProvider {
 
     private Cursor getCursorForOneStickerPack(@NonNull Uri uri) {
         final String identifier = uri.getLastPathSegment();
-        if(!TextUtils.isEmpty(identifier)) {
+        if (!TextUtils.isEmpty(identifier)) {
             for (StickerPack stickerPack : getStickerPackList()) {
                 if (identifier.equals(stickerPack.getIdentifier())) {
                     return getStickerPackInfo(uri, Collections.singletonList(stickerPack));
@@ -246,7 +249,7 @@ public class CustomStickerContentProvider extends ContentProvider {
     private Cursor getCursorForStickerPackStickers(@NonNull Uri uri) {
         final String identifier = uri.getLastPathSegment();
         MatrixCursor cursor = new MatrixCursor(new String[]{STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY, STICKER_FILE_ACCESSIBILITY_TEXT_IN_QUERY});
-        if(!TextUtils.isEmpty(identifier)){
+        if (!TextUtils.isEmpty(identifier)) {
             for (StickerPack stickerPack : getStickerPackList()) {
                 if (identifier.equals(stickerPack.getIdentifier())) {
                     for (Sticker sticker : stickerPack.getStickers()) {
@@ -259,7 +262,7 @@ public class CustomStickerContentProvider extends ContentProvider {
         return cursor;
     }
 
-    private AssetFileDescriptor getImageAsset(Uri uri) throws IllegalArgumentException {
+    private AssetFileDescriptor getImageAsset(@NonNull Uri uri) throws IllegalArgumentException {
         final List<String> pathSegments = uri.getPathSegments();
         if (pathSegments.size() != 3) {
             throw new IllegalArgumentException("path segments should be 3, uri is: " + uri);
@@ -289,7 +292,7 @@ public class CustomStickerContentProvider extends ContentProvider {
         return null;
     }
 
-    private AssetFileDescriptor fetchFile(@NonNull Uri uri, @NonNull String fileName, @NonNull String identifier) {
+    private AssetFileDescriptor fetchFile(@NonNull Uri uri, @NonNull String fileName, @NonNull final String identifier) {
         final File file = stickerPackUseCase.fetchSticker(fileName, identifier);
         try {
             return new AssetFileDescriptor(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY), 0, file.length());

@@ -28,6 +28,7 @@ import java.util.List;
 public class EntryActivity extends BaseActivity {
 
 
+    public static final String EXTRA_STICKER_PACK_LIST = "sticker_pack_list";
     private static final String PREF_KEY_VERSION_CODE = "version_code";
     private static final int VERSION_CODE_NOT_FOUND = -1;
 
@@ -50,7 +51,7 @@ public class EntryActivity extends BaseActivity {
         }
         progressBar = findViewById(R.id.entry_activity_progress);
 
-        if(initializeAppFiles() == 0){
+        if (initializeAppFiles() == 0) {
             loadListAsyncTask = new LoadListAsyncTask(this);
             loadListAsyncTask.execute();
         }
@@ -64,29 +65,29 @@ public class EntryActivity extends BaseActivity {
         }
     }
 
-    private void showStickerPacks(final ArrayList<StickerPack> stickerPackList) {
+    private void showStickerPacks(ArrayList<StickerPack> stickerPackList) {
         progressBar.setVisibility(View.GONE);
         final Intent intent = new Intent(this, StickerPackListActivity.class);
-        intent.putParcelableArrayListExtra(StickerPackListActivity.EXTRA_STICKER_PACK_LIST_DATA, stickerPackList);
+        intent.putParcelableArrayListExtra(EXTRA_STICKER_PACK_LIST, stickerPackList);
         startActivity(intent);
         finish();
         overridePendingTransition(0, 0);
     }
 
-    private void showErrorMessage(final String msg, final Throwable e) {
+    private void showErrorMessage(String msg, Throwable e) {
         Log.e(getClass().getSimpleName(), msg, e);
         progressBar.setVisibility(View.GONE);
         final TextView errorMessageTV = findViewById(R.id.error_message);
         errorMessageTV.setText(getString(R.string.error_message, msg));
     }
 
-    private int initializeAppFiles(){
+    private int initializeAppFiles() {
         int exitCode = 0;
         int currentVersionCode = BuildConfig.VERSION_CODE;
         SharedPreferences sharedPreferences = getPreferences(Context.MODE_PRIVATE);
         int savedVersionCode = sharedPreferences.getInt(PREF_KEY_VERSION_CODE, VERSION_CODE_NOT_FOUND);
-        if(savedVersionCode != currentVersionCode){
-            if(savedVersionCode == VERSION_CODE_NOT_FOUND){
+        if (savedVersionCode != currentVersionCode) {
+            if (savedVersionCode == VERSION_CODE_NOT_FOUND) {
                 try {
                     stickerPackUseCase.initStorageFiles();
                 } catch (StickerPackException e) {
@@ -99,9 +100,9 @@ public class EntryActivity extends BaseActivity {
         return exitCode;
     }
 
-    private void initContentProviderMatcher(List<StickerPack> stickerPackList){
+    private void initContentProviderMatcher(List<StickerPack> stickerPackList) {
         Bundle bundle = new Bundle();
-        bundle.putParcelableArrayList(StickerPackListActivity.EXTRA_STICKER_PACK_LIST_DATA, (ArrayList<StickerPack>) stickerPackList);
+        bundle.putParcelableArrayList(EXTRA_STICKER_PACK_LIST, (ArrayList<StickerPack>) stickerPackList);
         getApplicationContext().getContentResolver().call(
                 BuildConfig.CONTENT_PROVIDER_AUTHORITY, METHOD_INIT_PROVIDER, null, bundle);
     }
@@ -143,4 +144,5 @@ public class EntryActivity extends BaseActivity {
             }
         }
     }
+
 }

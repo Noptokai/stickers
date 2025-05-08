@@ -6,24 +6,28 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.components;
+package com.noptokai.stickers.ui.component;
 
 import android.content.Context;
 import android.util.AttributeSet;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+
 class BottomFadingRecyclerView extends RecyclerView {
-    public BottomFadingRecyclerView(Context context) {
+
+
+    public BottomFadingRecyclerView(@NonNull Context context) {
         super(context);
     }
 
-    public BottomFadingRecyclerView(Context context, @Nullable AttributeSet attrs) {
+    public BottomFadingRecyclerView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
     }
 
-    public BottomFadingRecyclerView(Context context, @Nullable AttributeSet attrs, int defStyle) {
+    public BottomFadingRecyclerView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
     }
 
@@ -31,4 +35,5 @@ class BottomFadingRecyclerView extends RecyclerView {
     protected float getTopFadingEdgeStrength() {
         return 0.0f;
     }
+
 }
