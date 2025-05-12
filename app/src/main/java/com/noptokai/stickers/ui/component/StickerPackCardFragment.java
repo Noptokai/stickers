@@ -9,6 +9,10 @@ import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_
 import static com.noptokai.stickers.ui.component.StickerPreviewAdapter.ADD_STICKERS_BUTTON_IMAGE_URI;
 import static com.noptokai.stickers.util.Constants.MIME_TYPE_PNG;
 
+import android.graphics.BlendMode;
+import android.graphics.BlendModeColorFilter;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -50,7 +54,10 @@ public class StickerPackCardFragment extends Fragment {
     private StickerPreviewAdapter stickerPreviewAdapter;
     private ImageButton trayImageButton;
     private TextView packSizeTextView;
+    private ColorFilter editTextDefaultBgColorFilter;
     private int numColumns;
+    @Getter
+    private boolean isEditable;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickTrayImage =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::pickTrayImageCallBack);
@@ -91,10 +98,30 @@ public class StickerPackCardFragment extends Fragment {
         return stickerUris.stream().filter(StickerPreviewAdapter::isSticker).collect(Collectors.toList());
     }
 
+    public void enableEditing() {
+        enableInputViews(
+                requireView().findViewById(R.id.pack_name),
+                requireView().findViewById(R.id.author),
+                requireView().findViewById(R.id.animation)
+        );
+        stickerPreviewAdapter.notifyItemInserted(0);
+    }
+
+    public void disableEditing() {
+        disableInputViews(
+                requireView().findViewById(R.id.pack_name),
+                requireView().findViewById(R.id.author),
+                requireView().findViewById(R.id.animation)
+        );
+        stickerPreviewAdapter.notifyItemRemoved(0);
+    }
+
     private void initProperties(View view) {
         EditText packNameEditText = view.findViewById(R.id.pack_name);
         EditText authorEditText = view.findViewById(R.id.author);
         CheckBox animationCheckBox = view.findViewById(R.id.animation);
+
+        editTextDefaultBgColorFilter = packNameEditText.getBackground().getColorFilter();;
 
         if (isStickerPackCreation()) {
             initStickerPackCreationProperties(packNameEditText, authorEditText, animationCheckBox);
@@ -132,7 +159,7 @@ public class StickerPackCardFragment extends Fragment {
         trayImageUri = Uri.parse(data.getString(EXTRA_STICKER_PACK_TRAY_IMAGE_URI));
         stickerUris.addAll(stickerUriList);
 
-        disableEditTextViews(packNameView, authorView);
+        disableInputViews(packNameView, authorView, animationView);
     }
 
     private void initAdapter(@NonNull SimpleDraweeView expandedStickerView) {
@@ -155,7 +182,16 @@ public class StickerPackCardFragment extends Fragment {
         enableEditTextViews(packNameView, authorView);
         animationView.setClickable(true);
         trayImageButton.setOnClickListener(this::setPackTrayIcon);
-        stickerUris.add(ADD_STICKERS_BUTTON_IMAGE_URI);
+        stickerUris.add(0, ADD_STICKERS_BUTTON_IMAGE_URI);
+        isEditable = true;
+    }
+
+    private void disableInputViews(EditText packNameView, EditText authorView, CheckBox animationView) {
+        disableEditTextViews(packNameView, authorView);
+        animationView.setClickable(false);
+        trayImageButton.setOnClickListener(null);
+        stickerUris.remove(ADD_STICKERS_BUTTON_IMAGE_URI);
+        isEditable = false;
     }
 
     private void enableEditTextViews(EditText packNameView, EditText authorView) {
@@ -169,11 +205,16 @@ public class StickerPackCardFragment extends Fragment {
     }
 
     private void setEditTextViewEnabled(EditText editTextView, boolean enabled) {
-        editTextView.setEnabled(enabled);
-        editTextView.setFocusable(enabled);
         editTextView.setClickable(enabled);
-        if (!enabled) {
+        editTextView.setCursorVisible(enabled);
+        if (enabled) {
+            editTextView.setFocusableInTouchMode(true);
+            editTextView.setInputType(InputType.TYPE_CLASS_TEXT);
+            editTextView.getBackground().setColorFilter(editTextDefaultBgColorFilter);
+        } else {
+            editTextView.setFocusable(false);
             editTextView.setInputType(InputType.TYPE_NULL);
+            editTextView.getBackground().setColorFilter(new BlendModeColorFilter(Color.TRANSPARENT, BlendMode.SRC_IN));
         }
     }
 

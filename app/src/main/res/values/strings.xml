@@ -1,6 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Content description for the sticker pack tray image -->
     <string name="tray_image_content_description">Sticker Pack Tray Image</string>
+    <!-- the title of edit sticker pack button in the menu -->
+    <string name="edit_sticker_pack_button">Edit</string>
+    <!-- the title of cancel edit sticker pack button in the menu -->
+    <string name="cancel_edit_sticker_pack_button">Cancel</string>
     <!-- the title of info button in the menu that takes the user to more information about that pack showing publisher website and so on -->
     <string name="more_info_button">More info about sticker pack</string>
     <!-- Text to be shown on the button that user can click to add the sticker pack to WhatsApp -->

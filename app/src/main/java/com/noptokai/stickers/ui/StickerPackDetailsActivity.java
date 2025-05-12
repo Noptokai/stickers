@@ -82,16 +82,6 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
         }
     }
 
-    private void addStickerPackCardFragment(Bundle savedInstanceState) {
-        Bundle stickerPackBundle = buildStickerPackCardFragmentBundle();
-        if (savedInstanceState == null) {
-            getSupportFragmentManager().beginTransaction()
-                    .setReorderingAllowed(true)
-                    .add(R.id.sticker_pack_card_fragment_container, StickerPackCardFragment.class, stickerPackBundle)
-                    .commit();
-        }
-    }
-
     @NonNull
     private Bundle buildStickerPackCardFragmentBundle() {
         Bundle bundle = new Bundle();
@@ -124,7 +114,7 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.toolbar, menu);
+        getMenuInflater().inflate(R.menu.sticker_pack_details_toolbar, menu);
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -134,8 +124,33 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
             Uri trayImageUri = stickerPackUseCase.getImageUri(stickerPack.getIdentifier(), stickerPack.getTrayImageFile());
             launchInfoActivity(stickerPack.getPublisherWebsite(), stickerPack.getPublisherEmail(), stickerPack.getPrivacyPolicyWebsite(), stickerPack.getLicenseAgreementWebsite(), trayImageUri.toString());
             return true;
+        }else if(item.getItemId() == R.id.action_edit && stickerPack != null) {
+            toggleEditStickerPack(item);
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void toggleEditStickerPack(MenuItem item) {
+        StickerPackCardFragment fragment = (StickerPackCardFragment) getSupportFragmentManager().findFragmentById(R.id.sticker_pack_card_fragment_container);
+        assert fragment != null;
+        if(fragment.isEditable()){
+            fragment.disableEditing();
+            item.setTitle(R.string.edit_sticker_pack_button);
+        }else{
+            fragment.enableEditing();
+            item.setTitle(R.string.cancel_edit_sticker_pack_button);
+        }
+    }
+
+    private void addStickerPackCardFragment(Bundle savedInstanceState) {
+        Bundle stickerPackBundle = buildStickerPackCardFragmentBundle();
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .add(R.id.sticker_pack_card_fragment_container, StickerPackCardFragment.class, stickerPackBundle)
+                    .commit();
+        }
     }
 
     private void deleteStickerPack(View view) {
