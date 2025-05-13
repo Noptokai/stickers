@@ -4,7 +4,7 @@ import static android.content.ContentResolver.SCHEME_ANDROID_RESOURCE;
 import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_ANIMATION;
 import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_NAME;
 import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_PUBLISHER;
-import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_STICKER_URIS;
+import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_STICKERS_URIS;
 import static com.noptokai.stickers.ui.StickerPackDetailsActivity.EXTRA_STICKER_PACK_TRAY_IMAGE_URI;
 import static com.noptokai.stickers.ui.component.StickerPreviewAdapter.ADD_STICKERS_BUTTON_IMAGE_URI;
 import static com.noptokai.stickers.util.Constants.MIME_TYPE_PNG;
@@ -47,7 +47,7 @@ public class StickerPackCardFragment extends Fragment {
 
 
     public static final String RAW_RESOURCES_PATH = SCHEME_ANDROID_RESOURCE + "://" + BuildConfig.APPLICATION_ID + "/raw/";
-    private static final Uri DEFAULT_TRAY_IMAGE_URI = Uri.parse(RAW_RESOURCES_PATH + R.raw.default_tray_image);
+    public static final Uri DEFAULT_TRAY_IMAGE_URI = Uri.parse(RAW_RESOURCES_PATH + R.raw.default_tray_image);
 
     private RecyclerView recyclerView;
     private GridLayoutManager layoutManager;
@@ -77,7 +77,7 @@ public class StickerPackCardFragment extends Fragment {
     @Getter
     private Uri trayImageUri;
 
-    private final List<Uri> stickerUris = new ArrayList<>();
+    private final ArrayList<Uri> stickerUris = new ArrayList<>();
 
 
     public StickerPackCardFragment() {
@@ -88,14 +88,15 @@ public class StickerPackCardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         trayImageButton = view.findViewById(R.id.tray_image);
+        trayImageButton.setBackground(null);
         packSizeTextView = view.findViewById(R.id.pack_size);
 
         initProperties(view);
         initRecyclerView(view);
     }
 
-    public List<Uri> getStickerUriList() {
-        return stickerUris.stream().filter(StickerPreviewAdapter::isSticker).collect(Collectors.toList());
+    public ArrayList<Uri> getStickerUriList() {
+        return (ArrayList<Uri>) stickerUris.stream().filter(StickerPreviewAdapter::isSticker).collect(Collectors.toList());
     }
 
     public void enableEditing() {
@@ -141,6 +142,8 @@ public class StickerPackCardFragment extends Fragment {
 
     private void initStickerPackCreationProperties(@NonNull EditText packNameView, @NonNull EditText authorView, @NonNull CheckBox animationView) {
         trayImageUri = DEFAULT_TRAY_IMAGE_URI;
+        assert getActivity() != null;
+        trayImageButton.setImageResource(R.drawable.default_tray_image_icon);
         enableInputViews(packNameView, authorView, animationView);
     }
 
@@ -151,13 +154,11 @@ public class StickerPackCardFragment extends Fragment {
         packNameView.setText(data.getString(EXTRA_STICKER_PACK_NAME));
         authorView.setText(data.getString(EXTRA_STICKER_PACK_PUBLISHER));
         animationView.setChecked(data.getBoolean(EXTRA_STICKER_PACK_ANIMATION));
-        List<Uri> stickerUriList = Objects.requireNonNull(data.getStringArrayList(EXTRA_STICKER_PACK_STICKER_URIS))
-                .stream()
-                .map(Uri::parse)
-                .collect(Collectors.toList());
-        packSizeTextView.setText(String.valueOf(stickerUriList.size()));
-        trayImageUri = Uri.parse(data.getString(EXTRA_STICKER_PACK_TRAY_IMAGE_URI));
+        trayImageUri = data.getParcelable(EXTRA_STICKER_PACK_TRAY_IMAGE_URI);
+        trayImageButton.setImageURI(trayImageUri);
+        List<Uri> stickerUriList = Objects.requireNonNull(data.getParcelableArrayList(EXTRA_STICKER_PACK_STICKERS_URIS));
         stickerUris.addAll(stickerUriList);
+        packSizeTextView.setText(String.valueOf(stickerUriList.size()));
 
         disableInputViews(packNameView, authorView, animationView);
     }

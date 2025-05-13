@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_marginTop="8dp"
@@ -18,10 +19,11 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/default_tray_image_icon"
+            android:src="@color/colorPrimary"
             android:contentDescription="@string/tray_image_content_description"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            tools:src="@color/colorPrimary"/>
 
         <EditText
             android:id="@+id/pack_name"

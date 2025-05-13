@@ -13,14 +13,13 @@
         android:theme="@style/AppTheme"
         tools:ignore="GoogleAppIndexingWarning">
         <activity
-            android:name=".ui.EntryActivity"
+            android:name=".ui.StickerPackListActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".ui.StickerPackListActivity" />
         <activity
             android:name=".ui.StickerPackDetailsActivity"
             android:parentActivityName=".ui.StickerPackListActivity"

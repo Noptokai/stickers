@@ -1,14 +1,18 @@
 package com.noptokai.stickers.util;
 
 
+import static com.noptokai.stickers.util.Constants.PNG_EXTENSION;
 import static com.noptokai.stickers.util.Constants.WEBP_EXTENSION;
 
-import android.content.Context;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 
-import com.noptokai.stickers.entity.NewStickerPack;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
+
+import java.util.ArrayList;
 
 
 public class Validator {
@@ -17,50 +21,67 @@ public class Validator {
     private static final int CHAR_COUNT_MAX = 128;
 
 
-    public Validator(){
+    public Validator() {
     }
 
-    public void validateNewStickerPack(@NonNull Context context, NewStickerPack newStickerPack){
-        if (TextUtils.isEmpty(newStickerPack.getPublisher())) {
-            throw new IllegalStateException("sticker pack publisher is empty");
+    public void validateNewStickerPack(StickerPackUiState stickerPack) {
+        if (stickerPack.getIdentifier() != null) {
+            throw new IllegalStateException("new sticker pack's id is not empty");
         }
-        if (newStickerPack.getPublisher().length() > CHAR_COUNT_MAX) {
-            throw new IllegalStateException("sticker pack publisher cannot exceed " + CHAR_COUNT_MAX + " characters");
-        }
-        if (TextUtils.isEmpty(newStickerPack.getName())) {
+        validateTextFields(stickerPack.getName(), stickerPack.getPublisher());
+        validateTrayIconImage(stickerPack.getTrayImage());
+        validateStickers(stickerPack.getStickers());
+    }
+
+    private void validateTextFields(String name, String publisher) {
+        if (TextUtils.isEmpty(name)) {
             throw new IllegalStateException("sticker pack name is empty");
         }
-        if (newStickerPack.getName().length() > CHAR_COUNT_MAX) {
+        if (name.length() > CHAR_COUNT_MAX) {
             throw new IllegalStateException("sticker pack name cannot exceed " + CHAR_COUNT_MAX + " characters");
         }
-        if (newStickerPack.getTrayIconImageUri() == null) {
-            throw new IllegalStateException("sticker pack tray image Uri is empty");
+        if (TextUtils.isEmpty(publisher)) {
+            throw new IllegalStateException("sticker pack publisher is empty");
         }
-        if(newStickerPack.getStickerUris() != null){
-            newStickerPack.getStickerUris().forEach(uri -> validateSticker(Util.getFileName(context.getContentResolver(), uri)));
-        }
-    }
-
-    public void validateIdentifier(final String identifier){
-        if (TextUtils.isEmpty(identifier)) {
-            throw new IllegalStateException("identifier cannot be empty");
-        }
-        try{
-            Long.parseLong(identifier);
-        } catch (NumberFormatException e) {
-            throw new IllegalStateException("identifier is not a number");
+        if (publisher.length() > CHAR_COUNT_MAX) {
+            throw new IllegalStateException("sticker pack publisher cannot exceed " + CHAR_COUNT_MAX + " characters");
         }
     }
 
-    private void validateSticker(String imageFile) {
-        if (TextUtils.isEmpty(imageFile)) {
-            throw new IllegalStateException("sticker image_file cannot be empty");
+    private void validateTrayIconImage(TrayImageUiState trayImage) {
+        if (trayImage == null) {
+            throw new IllegalStateException("sticker pack tray image is empty");
         }
-        if (!imageFile.endsWith(WEBP_EXTENSION)) {
-            throw new IllegalStateException("image file for stickers should be webp files, image file is: " + imageFile);
+        if (trayImage.getUri() == null) {
+            throw new IllegalStateException("sticker pack tray image uri is empty");
         }
-        if (imageFile.contains("..") || imageFile.contains("/")) {
-            throw new IllegalStateException("the file name should not contain .. or / to prevent directory traversal, image file is:" + imageFile);
+        if (trayImage.getContent() == null) {
+            throw new IllegalStateException("sticker pack tray image content is empty");
+        }
+        validateFileName(trayImage.getFileName(), PNG_EXTENSION);
+    }
+
+    private void validateStickers(ArrayList<StickerUiState> stickers) {
+        assert stickers != null;
+        stickers.forEach(this::validateSticker);
+    }
+
+    private void validateSticker(@NonNull StickerUiState sticker) {
+        if (sticker.getUri() == null) {
+            throw new IllegalStateException("sticker uri can not be null");
+        }
+        validateFileName(sticker.getFileName(), WEBP_EXTENSION);
+    }
+
+    private void validateFileName(String fileName, @NonNull String expectedExtension) {
+        if (TextUtils.isEmpty(fileName)) {
+            throw new IllegalStateException("image file name cannot be empty");
+        }
+        if (!fileName.endsWith(expectedExtension)) {
+            throw new IllegalStateException("image file should be " + expectedExtension + " file, image file name is: " + fileName);
+        }
+        if (fileName.contains("..") || fileName.contains("/")) {
+            throw new IllegalStateException("the file name should not contain .. or / to prevent directory traversal, image file is:" + fileName);
         }
     }
 

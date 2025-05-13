@@ -23,15 +23,16 @@ import com.noptokai.stickers.config.AppContainer;
 public abstract class BaseActivity extends AppCompatActivity {
 
 
+    AppContainer getAppContainer() {
+        return ((StickerApp) getApplication()).appContainer();
+    }
+
     @Override
     public boolean onSupportNavigateUp() {
         onBackPressed();
         return true;
     }
 
-    public AppContainer getAppContainer() {
-        return ((StickerApp) getApplication()).appContainer();
-    }
 
     public static final class MessageDialogFragment extends DialogFragment {
         private static final String ARG_TITLE_ID = "title_id";
@@ -49,9 +50,11 @@ public abstract class BaseActivity extends AppCompatActivity {
         @NonNull
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {
+            assert getArguments() != null;
             @StringRes final int title = getArguments().getInt(ARG_TITLE_ID);
             String message = getArguments().getString(ARG_MESSAGE);
 
+            assert getActivity() != null;
             AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(getActivity())
                     .setMessage(message)
                     .setCancelable(true)

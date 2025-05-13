@@ -1,149 +1,75 @@
 package com.noptokai.stickers.usecase;
 
-import static com.noptokai.stickers.provider.CustomStickerContentProvider.EXTRA_NEW_STICKER_PACK;
-import static com.noptokai.stickers.provider.CustomStickerContentProvider.METHOD_ADD_NEW_STICKER_PACK;
-
-import android.content.Context;
-import android.net.Uri;
-import android.os.Bundle;
-import android.util.Log;
-
 import androidx.annotation.NonNull;
 
-import com.noptokai.stickers.BuildConfig;
-import com.noptokai.stickers.dao.StickerPackDao;
-import com.noptokai.stickers.entity.NewStickerPack;
-import com.noptokai.stickers.entity.StickerPack;
-import com.noptokai.stickers.entity.StickerPackException;
+import com.noptokai.stickers.dao.IStickerPackDao;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
+import com.noptokai.stickers.domain.entity.Sticker;
+import com.noptokai.stickers.domain.entity.StickerPackWithStickers;
 import com.noptokai.stickers.util.Mapper;
 import com.noptokai.stickers.util.Validator;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
-import java.util.Locale;
+
+import io.reactivex.Completable;
+import io.reactivex.Flowable;
+import io.reactivex.Single;
+import lombok.RequiredArgsConstructor;
 
 
-public class StickerPackUseCase {
+@RequiredArgsConstructor
+public class StickerPackUseCase implements IStickerPackUseCase {
 
 
-    private final StickerPackDao dao;
+    private final IFileStorageUseCase fileStorageUseCase;
+    private final IStickerPackDao dao;
     private final Validator validator;
     private final Mapper mapper;
 
 
-    public StickerPackUseCase(@NonNull StickerPackDao dao, @NonNull Validator validator, @NonNull Mapper mapper) {
-        this.dao = dao;
-        this.validator = validator;
-        this.mapper = mapper;
+    @Override
+    public Flowable<List<StickerPackUiState>> getAll() {
+        return dao.getAll().map(mapper::toStickerPackUiStateList);
     }
 
-    public Uri getImageUri(@NonNull final String identifier, @NonNull String fileName) {
-        return dao.getImageUri(identifier, fileName);
+    @Override
+    public Single<Long> createStickerPack(@NonNull StickerPackUiState stickerPack) {
+        validator.validateNewStickerPack(stickerPack);
+        StickerPackWithStickers stickerPackEntity = mapper.toEntity(stickerPack);
+        return dao.insert(stickerPackEntity.getStickerPack())
+                .flatMap(id -> insertStickers(
+                        stickerPackEntity.getStickers(),
+                        id))
+                .flatMap(id -> saveAssets(stickerPack, id));
     }
 
-    public void initStorageFiles() throws StickerPackException {
-        try {
-            dao.initStorageFiles();
-        } catch (IOException e) {
-            logE("Could not initialize storage files", e);
-            throw new StickerPackException(e);
-        }
+    @Override
+    public Completable updateStickerPack(@NonNull StickerPackUiState stickerPack) {
+        throw new UnsupportedOperationException("Not supported");
     }
 
-    public List<StickerPack> getAll() throws StickerPackException {
-        try {
-            return dao.getAll().getStickerPackList();
-        } catch (IOException e) {
-            logE("Could not read sticker packs", e);
-            throw new StickerPackException(e);
-        }
+    @Override
+    public Completable deleteStickerPack(@NonNull StickerPackUiState stickerPack) {
+        StickerPackWithStickers stickerPackEntity = mapper.toEntity(stickerPack);
+        return fileStorageUseCase.deleteStickerPackAssets(stickerPack.getIdentifier())
+                .andThen(dao.deleteStickerPackAndStickers(stickerPackEntity.getStickerPack(), stickerPackEntity.getStickers()));
     }
 
-    public File fetchSticker(@NonNull String fileName, @NonNull final String identifier) {
-        return dao.fetchSticker(fileName, identifier);
+    private Single<Long> insertStickers(List<Sticker> stickers, long stickerPackId) {
+        setStickerPackId(stickers, stickerPackId);
+        return dao.insertAllStickers(stickers).toSingle(() -> stickerPackId);
     }
 
-    public StickerPack createStickerPack(@NonNull Context context, @NonNull NewStickerPack newStickerPack) throws StickerPackException {
-        StickerPack insertedStickerPack;
-        validator.validateNewStickerPack(context, newStickerPack);
-        String identifier = null;
-        int rollbackStepCount = 0;
-        try {
-            identifier = dao.nextId();
-            validator.validateIdentifier(identifier);
-
-            dao.initStickerPackDirectory(identifier);
-            rollbackStepCount++;
-
-            saveImageFiles(context, identifier, newStickerPack);
-            rollbackStepCount++;
-
-            insertedStickerPack = dao.insert(mapper.map(context, identifier, newStickerPack));
-            rollbackStepCount++;
-
-            addToContentProvider(context, insertedStickerPack);
-        } catch (IOException e) {
-            logE("Could not create sticker pack", e);
-            rollbackInsert(identifier, rollbackStepCount);
-            throw new StickerPackException(e);
-        }
-        return insertedStickerPack;
+    private Single<Long> saveAssets(StickerPackUiState stickerPack, long stickerPackId) {
+        String identifier = String.valueOf(stickerPackId);
+        return fileStorageUseCase.saveTrayImageFile(stickerPack.getTrayImage(), identifier)
+                .andThen(fileStorageUseCase.saveStickersFiles(stickerPack.getStickers(), identifier))
+                .toSingle(() -> stickerPackId);
     }
 
-    public int deleteStickerPack(@NonNull final String identifier) throws StickerPackException {
-        try {
-            dao.deleteStickerPackAssets(identifier);
-            return dao.delete(identifier);
-        } catch (IOException e) {
-            logE("Could not delete sticker pack", e);
-            throw new StickerPackException(e);
-        }
+    private void setStickerPackId(List<Sticker> stickers, long stickerPackId) {
+        assert stickerPackId > 0;
+        stickers.forEach(sticker -> sticker.setStickerPackId(stickerPackId));
     }
 
-    public byte[] getStickerBytes(@NonNull Context context, @NonNull final String identifier, @NonNull String name) throws IOException {
-        try (final InputStream inputStream = context.getContentResolver().openInputStream(getImageUri(identifier, name));
-             final ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
-            if (inputStream == null) {
-                throw new IOException("Can not read sticker asset:" + identifier + "/" + name);
-            }
-            int read;
-            byte[] data = new byte[16384];
-
-            while ((read = inputStream.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, read);
-            }
-            return buffer.toByteArray();
-        }
-    }
-
-    private void addToContentProvider(Context context, StickerPack newStickerPack) {
-        Bundle bundle = new Bundle();
-        bundle.putParcelable(EXTRA_NEW_STICKER_PACK, newStickerPack);
-        context.getContentResolver().call(
-                BuildConfig.CONTENT_PROVIDER_AUTHORITY, METHOD_ADD_NEW_STICKER_PACK, null, bundle);
-    }
-
-    private void saveImageFiles(Context context, final String identifier, NewStickerPack newStickerPack) throws IOException {
-        dao.saveTrayImageFile(context, newStickerPack.getTrayIconImageUri(), identifier);
-        int totalStickers = newStickerPack.getStickerUris().size();
-        int numStickersSaved = dao.saveStickerImageFiles(newStickerPack.getStickerUris(), identifier);
-        if (numStickersSaved != totalStickers) {
-            logE(String.format(Locale.getDefault(), "Only %d of %d stickers have been saved", numStickersSaved, totalStickers), null);
-        }
-    }
-
-    private void rollbackInsert(final String identifier, int rollbackStepCount) {
-        try {
-            dao.rollbackInsert(identifier, rollbackStepCount);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Sticker pack creation rollback failed");
-        }
-    }
-
-    private static void logE(String msg, Throwable e) {
-        Log.e(StickerPackUseCase.class.getSimpleName(), msg, e);
-    }
 }

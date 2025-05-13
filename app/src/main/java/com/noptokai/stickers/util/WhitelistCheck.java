@@ -25,7 +25,7 @@ public class WhitelistCheck {
 
 
     private static final String AUTHORITY_QUERY_PARAM = "authority";
-    private static final String IDENTIFIER_QUERY_PARAM = "identifier";
+    private static final String IDENTIFIER_QUERY_PARAM = "id";
     private static final String STICKER_APP_AUTHORITY = BuildConfig.CONTENT_PROVIDER_AUTHORITY;
     public static final String CONSUMER_WHATSAPP_PACKAGE_NAME = "com.whatsapp";
     public static final String SMB_WHATSAPP_PACKAGE_NAME = "com.whatsapp.w4b";
