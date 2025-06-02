@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.component;
+package com.noptokai.stickers.ui.recyclerview;
 
 import android.view.View;
 
@@ -26,4 +26,5 @@ public class StickerPreviewViewHolder extends RecyclerView.ViewHolder {
         super(itemView);
         stickerPreviewView = itemView.findViewById(R.id.sticker_preview);
     }
+
 }

@@ -55,11 +55,23 @@
 	<!-- Text to be shown on the button that user can click to delete the sticker pack -->
 	<string name="delete">Borrar</string>
 	<!-- Alert dialog message -->
-	<string name="dialog_delete_sticker_pack_message">¿Seguro que quieres borrar el pack de stickers?</string>
+	<string name="dialog_delete_sticker_pack_message">¿Seguro que quieres borrar el paquete de stickers?</string>
 	<!-- Alert dialog title -->
 	<string name="dialog_delete_sticker_pack_title">Confirmar la operación</string>
 	<!-- Alert dialog positive button -->
 	<string name="positive_button">Confirmar</string>
 	<!-- Alert dialog positive button -->
 	<string name="negative_button">Cancelar</string>
+	<!-- Selected singular / plural -->
+	<plurals name="selected">
+		<item quantity="one">seleccionado</item>
+		<item quantity="many">seleccionados</item>
+		<item quantity="other">seleccionados</item>
+	</plurals>
+    <string name="stickers_selected_label" formatted="true">" %d %s %s."</string>
+	<string name="pack_name_hint">Nombre del paquete</string>
+	<string name="author_hint">Autor</string>
+	<string name="is_animated_label">Animado</string>
+	<string name="remove_stickers_button_text">quitar</string>
+    <string name="sticker_count_label" formatted="true">"%d %s."</string>
 </resources>

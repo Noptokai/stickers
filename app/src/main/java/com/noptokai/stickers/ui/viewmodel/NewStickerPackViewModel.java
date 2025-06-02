@@ -1,12 +1,13 @@
 package com.noptokai.stickers.ui.viewmodel;
 
+import android.net.Uri;
+
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.viewmodel.CreationExtras;
 import androidx.lifecycle.viewmodel.ViewModelInitializer;
 
-import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
-import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 
 import java.util.List;
 
@@ -18,36 +19,31 @@ import lombok.NonNull;
 public class NewStickerPackViewModel extends StickerPackViewModel {
 
 
-    public static final ViewModelInitializer<NewStickerPackViewModel> INITIALIZER = new ViewModelInitializer<>(
-            NewStickerPackViewModel.class,
-            NewStickerPackViewModel::new);
-
+    public static final ViewModelInitializer<NewStickerPackViewModel> INITIALIZER =
+            new ViewModelInitializer<>(NewStickerPackViewModel.class, NewStickerPackViewModel::new);
 
     private final MutableLiveData<Long> insertedId;
-    private final StickerPackUiState stickerPack;
 
 
     NewStickerPackViewModel(@NonNull CreationExtras creationExtras) {
-        super(creationExtras);
+        super(creationExtras, new StickerPackUiState());
         insertedId = new MutableLiveData<>();
-        stickerPack = new StickerPackUiState();
     }
 
     public MutableLiveData<Long> insertedIds() {
         return insertedId;
     }
 
-    public void setData(String packName, String publisher, TrayImageUiState trayImage, List<StickerUiState> stickers, boolean isAnimated) {
+    public void setData(String packName, String publisher, boolean isAnimated) {
+        StickerPackUiState stickerPack = getStickerPack();
         stickerPack.setName(packName);
         stickerPack.setPublisher(publisher);
-        stickerPack.setTrayImage(trayImage);
-        stickerPack.addStickers(stickers);
         stickerPack.setAnimatedStickerPack(isAnimated);
     }
 
     public void createStickerPack() {
         getDisposables().add(
-                getUseCase().createStickerPack(stickerPack)
+                stickerPackUseCase().createStickerPack(getStickerPack())
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribeOn(Schedulers.io())
                         .doOnSuccess(insertedId::setValue)
@@ -56,4 +52,42 @@ public class NewStickerPackViewModel extends StickerPackViewModel {
         );
     }
 
+    @Override
+    public void setName(String name) {
+        getStickerPack().setName(name);
+    }
+
+    public void setPublisher(String publisher) {
+        getStickerPack().setPublisher(publisher);
+    }
+
+    @Override
+    public void setTrayImage(Uri uri) {
+        getStickerPack().setTrayImage(toTrayImage(uri));
+    }
+
+    @Override
+    public List<StickerUiState> getStickers() {
+        return getStickerPack().getStickers();
+    }
+
+    @Override
+    public void addStickers(List<Uri> uris) {
+        getStickerPack().addStickers(toStickers(uris));
+    }
+
+    @Override
+    public void removeStickers(List<StickerUiState> stickers) {
+        getStickerPack().removeStickers(stickers);
+    }
+
+    @Override
+    public void setIsAnimated(boolean isAnimated) {
+        getStickerPack().setAnimatedStickerPack(isAnimated);
+    }
+
+    @Override
+    public boolean hasStickerPackChanged() {
+        throw new UnsupportedOperationException();
+    }
 }

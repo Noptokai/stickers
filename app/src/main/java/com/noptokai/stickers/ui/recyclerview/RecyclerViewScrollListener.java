@@ -1,4 +1,4 @@
-package com.noptokai.stickers.ui.component;
+package com.noptokai.stickers.ui.recyclerview;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;

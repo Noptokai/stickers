@@ -10,7 +10,7 @@ import com.noptokai.stickers.usecase.FileStorageUseCase;
 import com.noptokai.stickers.usecase.IFileStorageUseCase;
 import com.noptokai.stickers.usecase.StickerPackUseCase;
 import com.noptokai.stickers.util.Mapper;
-import com.noptokai.stickers.util.Validator;
+import com.noptokai.stickers.util.StickerPackValidator;
 
 
 public class AppContainer {
@@ -27,7 +27,7 @@ public class AppContainer {
         fileNameProvider = new FileNameProvider();
         StickerPackDatabase db = Room.databaseBuilder(context, StickerPackDatabase.class, DB_NAME).build();
         fileStorageUseCase = new FileStorageUseCase(context);
-        stickerPackUseCase = new StickerPackUseCase(fileStorageUseCase, db.stickerPackDao(), new Validator(), new Mapper());
+        stickerPackUseCase = new StickerPackUseCase(fileStorageUseCase, db.stickerPackDao(), new StickerPackValidator(), new Mapper());
     }
 
     public StickerPackUseCase stickerPackUseCase() {

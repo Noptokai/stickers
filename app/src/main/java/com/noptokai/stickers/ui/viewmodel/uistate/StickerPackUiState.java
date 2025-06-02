@@ -86,6 +86,10 @@ public class StickerPackUiState implements Parcelable {
         stickers.addAll(stickerList);
     }
 
+    public void removeStickers(@NonNull List<StickerUiState> stickers) {
+        getStickers().removeAll(stickers);
+    }
+
     @Override
     public int describeContents() {
         return 0;

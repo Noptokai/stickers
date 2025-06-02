@@ -31,10 +31,13 @@ public interface IStickerPackDao {
     Single<Long> insert(StickerPack stickerPack);
 
     @Insert
-    Completable insertAllStickers(List<Sticker> stickers);
+    Completable insertStickers(List<Sticker> stickers);
 
     @Update
-    Completable update(StickerPack stickerPack);
+    Completable updateStickerPack(StickerPack stickerPack);
+
+    @Delete
+    Completable deleteStickers(List<Sticker> stickers);
 
     @Delete
     Completable deleteStickerPackAndStickers(StickerPack stickerPack, List<Sticker> stickers);

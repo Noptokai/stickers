@@ -4,7 +4,6 @@ import android.net.Uri;
 import android.os.Parcel;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -30,21 +29,17 @@ public class TrayImageUiState extends ImageUiState {
     private boolean isDefault;
 
 
-    public TrayImageUiState() {
-        super();
-    }
-
     public TrayImageUiState(
             @NonNull String fileName,
-            @Nullable Uri imageUri,
+            @NonNull Uri uri,
             boolean isDefault) {
-        super(fileName, imageUri, null);
+        super(fileName, uri, null);
         this.isDefault = isDefault;
     }
 
     public TrayImageUiState(
             @NonNull String fileName,
-            @Nullable Uri uri,
+            @NonNull Uri uri,
             boolean isDefault,
             byte[] content) {
         super(fileName, uri, content);

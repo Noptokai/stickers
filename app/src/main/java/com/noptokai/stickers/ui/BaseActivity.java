@@ -17,20 +17,20 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.DialogFragment;
 
-import com.noptokai.stickers.StickerApp;
-import com.noptokai.stickers.config.AppContainer;
-
 public abstract class BaseActivity extends AppCompatActivity {
 
-
-    AppContainer getAppContainer() {
-        return ((StickerApp) getApplication()).appContainer();
-    }
 
     @Override
     public boolean onSupportNavigateUp() {
         onBackPressed();
         return true;
+    }
+
+    public void initSupportActionBar(boolean homeAsUp, int titleResourceId){
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(homeAsUp);
+            getSupportActionBar().setTitle(titleResourceId);
+        }
     }
 
 

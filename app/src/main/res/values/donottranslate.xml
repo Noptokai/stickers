@@ -5,4 +5,10 @@
     <string name="dot">•</string>
     <string name="error_message">Error: %s \nSee logcat for stack trace.</string>
     <string name="title_validation_error">Error with the pack</string>
+    <string name="remove_stickers_content_description">Remove stickers from sticker pack</string>
+    <!-- Stickers singular / plural -->
+    <plurals name="stickers">
+        <item quantity="one">sticker</item>
+        <item quantity="other">stickers</item>
+    </plurals>
 </resources>

@@ -30,8 +30,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.noptokai.stickers.BuildConfig;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.domain.StickerPackOperation;
-import com.noptokai.stickers.ui.component.StickerPackListAdapter;
-import com.noptokai.stickers.ui.component.StickerPackListItemViewHolder;
+import com.noptokai.stickers.ui.recyclerview.StickerPackListAdapter;
+import com.noptokai.stickers.ui.recyclerview.StickerPackListItemViewHolder;
 import com.noptokai.stickers.ui.viewmodel.StickerPackListViewModel;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 
@@ -65,21 +65,13 @@ public class StickerPackListActivity extends AddStickerPackActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sticker_pack_list);
-
         overridePendingTransition(0, 0);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle(R.string.title_activity_sticker_packs_list);
-        }
+
         progressBar = findViewById(R.id.entry_activity_progress);
+        findViewById(R.id.new_sticker_pack_fab).setOnClickListener(this::createStickerPack);
 
-        if (viewModel == null) {
-            viewModel = new ViewModelProvider(this, ViewModelProvider.Factory.from(StickerPackListViewModel.INITIALIZER))
-                    .get(StickerPackListViewModel.class);
-            viewModel.getStickerPacks().observe(this, this::showPacksOrError);
-            viewModel.getStickerPacks().observe(this, this::updateProvider);
-        }
-
-        findViewById(R.id.fab).setOnClickListener(this::createStickerPack);
+        initViewModel();
+        initSupportActionBar(false, R.string.title_activity_sticker_packs_list);
     }
 
     @Override
@@ -102,23 +94,19 @@ public class StickerPackListActivity extends AddStickerPackActivity {
         super.onDestroy();
     }
 
-    private void recalculateColumnCount() {
-        final int previewSize = getResources().getDimensionPixelSize(R.dimen.sticker_pack_list_item_preview_image_size);
-        int firstVisibleItemPosition = packLayoutManager.findFirstVisibleItemPosition();
-        StickerPackListItemViewHolder viewHolder = (StickerPackListItemViewHolder) packRecyclerView.findViewHolderForAdapterPosition(firstVisibleItemPosition);
-        if (viewHolder != null) {
-            final int widthOfImageRow = viewHolder.imageRowView.getMeasuredWidth();
-            final int max = Math.max(widthOfImageRow / previewSize, 1);
-            int maxNumberOfImagesInARow = Math.min(STICKER_PREVIEW_DISPLAY_LIMIT, max);
-            int minMarginBetweenImages = (widthOfImageRow - maxNumberOfImagesInARow * previewSize) / (maxNumberOfImagesInARow - 1);
-            stickerPacksAdapter.setImageRowSpec(maxNumberOfImagesInARow, minMarginBetweenImages);
+    private void initViewModel() {
+        if (viewModel == null) {
+            viewModel = new ViewModelProvider(this, ViewModelProvider.Factory.from(StickerPackListViewModel.INITIALIZER))
+                    .get(StickerPackListViewModel.class);
+            viewModel.getStickerPacks().observe(this, this::showPacksOrError);
+            viewModel.getStickerPacks().observe(this, this::updateProvider);
         }
     }
 
     private void showPacksOrError(List<StickerPackUiState> stickerPacks) {
         progressBar.setVisibility(View.GONE);
         if (isStickerPackError(stickerPacks)) {
-            showErrorMessage("Could not load sticker packs", stickerPacks.get(1).getError());
+            showErrorMessage(stickerPacks.get(1).getError());
         } else {
             showStickerPacks(stickerPacks);
         }
@@ -128,11 +116,11 @@ public class StickerPackListActivity extends AddStickerPackActivity {
         return stickerPacks.size() == 1 && stickerPacks.get(0).getError() != null;
     }
 
-    private void showErrorMessage(String msg, Throwable e) {
-        Log.e(getClass().getSimpleName(), msg, e);
+    private void showErrorMessage(Throwable e) {
+        Log.e(getClass().getSimpleName(), "Could not load sticker packs", e);
         progressBar.setVisibility(View.GONE);
         final TextView errorMessageTV = findViewById(R.id.error_message);
-        errorMessageTV.setText(getString(R.string.error_message, msg));
+        errorMessageTV.setText(getString(R.string.error_message, "Could not load sticker packs"));
     }
 
     private void updateProvider(List<StickerPackUiState> stickerPacks) {
@@ -231,6 +219,19 @@ public class StickerPackListActivity extends AddStickerPackActivity {
     private void createStickerPackCallback(ActivityResult result) {
         if (result.getResultCode() == RESULT_ERROR) {
             Toast.makeText(this, "Could not create sticker pack", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void recalculateColumnCount() {
+        final int previewSize = getResources().getDimensionPixelSize(R.dimen.sticker_pack_list_item_preview_image_size);
+        int firstVisibleItemPosition = packLayoutManager.findFirstVisibleItemPosition();
+        StickerPackListItemViewHolder viewHolder = (StickerPackListItemViewHolder) packRecyclerView.findViewHolderForAdapterPosition(firstVisibleItemPosition);
+        if (viewHolder != null) {
+            final int widthOfImageRow = viewHolder.imageRowView.getMeasuredWidth();
+            final int max = Math.max(widthOfImageRow / previewSize, 1);
+            int maxNumberOfImagesInARow = Math.min(STICKER_PREVIEW_DISPLAY_LIMIT, max);
+            int minMarginBetweenImages = (widthOfImageRow - maxNumberOfImagesInARow * previewSize) / (maxNumberOfImagesInARow - 1);
+            stickerPacksAdapter.setImageRowSpec(maxNumberOfImagesInARow, minMarginBetweenImages);
         }
     }
 

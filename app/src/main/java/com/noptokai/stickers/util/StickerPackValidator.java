@@ -8,29 +8,41 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 
-import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 
 import java.util.ArrayList;
 
 
-public class Validator {
+public class StickerPackValidator {
 
 
     private static final int CHAR_COUNT_MAX = 128;
 
 
-    public Validator() {
+    public StickerPackValidator() {
     }
 
-    public void validateNewStickerPack(StickerPackUiState stickerPack) {
+    public void validateCreation(StickerPackUiState stickerPack) {
         if (stickerPack.getIdentifier() != null) {
             throw new IllegalStateException("new sticker pack's id is not empty");
         }
         validateTextFields(stickerPack.getName(), stickerPack.getPublisher());
         validateTrayIconImage(stickerPack.getTrayImage());
+        validateTrayIconImageContent(stickerPack.getTrayImage());
         validateStickers(stickerPack.getStickers());
+    }
+
+    public void validateUpdate(StickerPackUiState stickerPack, boolean updatedTrayImage, boolean updatedStickers) {
+        validateTextFields(stickerPack.getName(), stickerPack.getPublisher());
+        validateTrayIconImage(stickerPack.getTrayImage());
+        if (updatedTrayImage) {
+            validateTrayIconImageContent(stickerPack.getTrayImage());
+        }
+        if (updatedStickers) {
+            validateStickers(stickerPack.getStickers());
+        }
     }
 
     private void validateTextFields(String name, String publisher) {
@@ -55,8 +67,21 @@ public class Validator {
         if (trayImage.getUri() == null) {
             throw new IllegalStateException("sticker pack tray image uri is empty");
         }
-        if (trayImage.getContent() == null) {
+        validateFileName(trayImage.getFileName(), PNG_EXTENSION);
+    }
+
+    private void validateTrayIconImageContent(TrayImageUiState trayImage) {
+        if (trayImage.getContent() == null || trayImage.getContent().length == 0) {
             throw new IllegalStateException("sticker pack tray image content is empty");
+        }
+    }
+
+    private void validateTrayIconImageWithoutContent(TrayImageUiState trayImage) {
+        if (trayImage == null) {
+            throw new IllegalStateException("sticker pack tray image is empty");
+        }
+        if (trayImage.getUri() == null) {
+            throw new IllegalStateException("sticker pack tray image uri is empty");
         }
         validateFileName(trayImage.getFileName(), PNG_EXTENSION);
     }

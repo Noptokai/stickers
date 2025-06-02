@@ -61,4 +61,22 @@
     <string name="positive_button">Confirm</string>
     <!-- Alert dialog positive button -->
     <string name="negative_button">Cancel</string>
+
+    <!-- Selected singular / plural -->
+    <plurals name="selected">
+        <item quantity="other">selected</item>
+    </plurals>
+    <!-- Sticker multiselect, selected stickers label -->
+    <string name="stickers_selected_label" formatted="true">" %d %s %s."</string>
+    <!-- Pack name edit text hint -->
+    <string name="pack_name_hint">Pack Name</string>
+    <!-- Publisher edit text hint -->
+    <string name="author_hint">Author</string>
+    <!-- Is animated sticker pack checkbox label -->
+    <string name="is_animated_label">Is animated</string>
+    <!-- Is animated sticker pack checkbox label -->
+    <string name="remove_stickers_button_text">remove</string>
+    <!-- Sticker count label -->
+    <string name="sticker_count_label" formatted="true">"%d %s."</string>
+
 </resources>

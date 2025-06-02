@@ -18,10 +18,13 @@ public interface IFileStorageUseCase {
     @Nullable
     File getFile(@NonNull String fileName, @NonNull String stickerPackId);
 
-    Completable saveTrayImageFile(@NonNull TrayImageUiState trayImage, @NonNull String stickerPackId);
+    Completable saveTrayImage(@NonNull TrayImageUiState trayImage, @NonNull String stickerPackId);
 
-    Completable saveStickersFiles(@NonNull List<StickerUiState> stickers, @NonNull String stickerPackId);
+    Completable saveSticker(@NonNull List<StickerUiState> stickers, @NonNull String stickerPackId);
 
     Completable deleteStickerPackAssets(@NonNull String stickerPackId);
 
+    Completable deleteStickers(List<StickerUiState> stickers, String identifier);
+
+    Completable deleteTrayImage(String identifier);
 }

@@ -13,7 +13,7 @@ import io.reactivex.schedulers.Schedulers;
 import lombok.NonNull;
 
 
-public class StickerPackListViewModel extends StickerPackViewModel {
+public class StickerPackListViewModel extends BaseViewModel {
 
 
     public static final ViewModelInitializer<StickerPackListViewModel> INITIALIZER = new ViewModelInitializer<>(
@@ -31,7 +31,7 @@ public class StickerPackListViewModel extends StickerPackViewModel {
 
     public MutableLiveData<List<StickerPackUiState>> getStickerPacks() {
         if (!stickerPacks.isInitialized()) {
-            getDisposables().add(getUseCase().getAll()
+            getDisposables().add(stickerPackUseCase().getAll()
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribeOn(Schedulers.io())
                     .doOnError(e -> stickerPacks.setValue(List.of(new StickerPackUiState(e))))

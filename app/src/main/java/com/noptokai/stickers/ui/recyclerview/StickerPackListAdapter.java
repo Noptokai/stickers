@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.component;
+package com.noptokai.stickers.ui.recyclerview;
 
 
 import android.content.Context;

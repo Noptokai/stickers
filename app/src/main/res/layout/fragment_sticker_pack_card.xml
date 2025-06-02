@@ -4,36 +4,39 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_marginTop="8dp"
+    android:layout_marginTop="@dimen/standard_top_margin"
     android:layout_marginBottom="@dimen/preview_side_margin"
     android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/constraintLayout"
+        android:id="@+id/pack_info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp">
+        android:layout_marginBottom="24dp"
+        app:layout_constraintTop_toTopOf="parent">
 
         <ImageButton
             android:id="@+id/tray_image"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginTop="8dp"
-            android:src="@color/colorPrimary"
+            android:layout_width="@dimen/tray_image_icon_size"
+            android:layout_height="@dimen/tray_image_icon_size"
+            android:layout_marginTop="@dimen/standard_top_margin"
+            android:background="?attr/selectableItemBackground"
             android:contentDescription="@string/tray_image_content_description"
+            android:src="@color/colorPrimary"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            tools:src="@color/colorPrimary"/>
+            tools:src="@color/colorPrimary" />
 
         <EditText
             android:id="@+id/pack_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/margin_from_tray_to_name"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/standard_top_margin"
+            android:autofillHints=""
             android:clickable="false"
             android:focusable="false"
-            android:hint="Pack Name"
+            android:hint="@string/pack_name_hint"
             android:inputType="text"
             android:maxLength="128"
             android:textSize="16sp"
@@ -43,7 +46,7 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/standard_top_margin"
             android:layout_marginEnd="@dimen/margin_from_tray_to_name"
             android:orientation="horizontal"
             app:layout_constraintRight_toRightOf="parent"
@@ -52,7 +55,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Is animated"
+                android:text="@string/is_animated_label"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -72,54 +75,44 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/margin_from_tray_to_name"
             android:layout_marginTop="16dp"
+            android:autofillHints=""
             android:clickable="false"
             android:focusable="false"
-            android:hint="Author"
+            android:hint="@string/author_hint"
             android:inputType="text"
             android:maxLength="128"
             app:layout_constraintStart_toEndOf="@+id/tray_image"
             app:layout_constraintTop_toBottomOf="@+id/pack_name" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/sticker_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal"
+            android:layout_marginTop="@dimen/standard_top_margin"
+            android:text="@string/sticker_count_label"
+            android:textSize="16sp"
+            android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@+id/tray_image"
-            app:layout_constraintTop_toBottomOf="@+id/author">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Total stickers: "
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pack_size"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-        </LinearLayout>
+            app:layout_constraintTop_toBottomOf="@+id/author" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <View
+        android:id="@+id/divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0.1"
+        android:background="#000000"
+        app:layout_constraintTop_toBottomOf="@+id/pack_info" />
+
     <FrameLayout
+        android:id="@+id/sticker_list_layout"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        app:layout_constraintTop_toBottomOf="@+id/divider">
 
-        <View
-            android:id="@+id/divider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:alpha="0.1"
-            android:background="#000000" />
-
-        <com.noptokai.stickers.ui.component.BottomFadingRecyclerView
+        <com.noptokai.stickers.ui.recyclerview.BottomFadingRecyclerView
             android:id="@+id/sticker_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -129,10 +122,42 @@
 
         <com.facebook.drawee.view.SimpleDraweeView
             android:id="@+id/sticker_details_expanded_sticker"
-            android:layout_width="128dp"
-            android:layout_height="128dp"
+            android:layout_width="@dimen/expanded_sticker_preview_size"
+            android:layout_height="@dimen/expanded_sticker_preview_size"
             android:scaleType="centerCrop"
             android:visibility="invisible" />
+
+
+        <FrameLayout
+            android:id="@+id/selected_stickers_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@color/orange"
+            android:visibility="invisible">
+
+            <TextView
+                android:id="@+id/selected_stickers_text_view"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/stickers_selected_label"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/button_remove_stickers"
+                style="@style/StickerRemoveButtonText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginEnd="16dp"
+                android:contentDescription="@string/remove_stickers_content_description"
+                android:text="@string/remove_stickers_button_text" />
+
+        </FrameLayout>
+
 
     </FrameLayout>
 

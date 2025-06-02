@@ -8,4 +8,7 @@
     <color name="actionBarArrowColor">@color/colorAccent</color>
     <color name="animatedStickerIndicator">#66000000</color>
     <color name="red">#cc0000</color>
+    <color name="lightGrey">#959595</color>
+    <color name="orange">#FF9800</color>
+    <color name="black">#000000</color>
 </resources>

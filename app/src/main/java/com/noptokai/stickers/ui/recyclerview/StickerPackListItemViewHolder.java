@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-package com.noptokai.stickers.ui.component;
+package com.noptokai.stickers.ui.recyclerview;
 
 import android.view.View;
 import android.widget.ImageView;
@@ -40,4 +40,5 @@ public class StickerPackListItemViewHolder extends RecyclerView.ViewHolder {
         imageRowView = itemView.findViewById(R.id.sticker_packs_list_item_image_list);
         animatedStickerPackIndicator = itemView.findViewById(R.id.sticker_pack_animation_indicator);
     }
+
 }
