@@ -6,8 +6,7 @@ import androidx.lifecycle.viewmodel.CreationExtras;
 
 import com.noptokai.stickers.StickerApp;
 import com.noptokai.stickers.config.AppContainer;
-import com.noptokai.stickers.provider.FileNameProvider;
-import com.noptokai.stickers.usecase.StickerPackUseCase;
+import com.noptokai.stickers.usecase.IStickerPackUseCase;
 
 import io.reactivex.disposables.CompositeDisposable;
 import lombok.Getter;
@@ -36,15 +35,11 @@ public abstract class BaseViewModel extends AndroidViewModel {
         disposables.clear();
     }
 
-    StickerPackUseCase stickerPackUseCase() {
+    IStickerPackUseCase stickerPackUseCase() {
         return appContainer().stickerPackUseCase();
     }
 
-    FileNameProvider fileNameProvider() {
-        return appContainer().fileNameProvider();
-    }
-
-    private AppContainer appContainer(){
+    private AppContainer appContainer() {
         return ((StickerApp) getApplication()).appContainer();
     }
 

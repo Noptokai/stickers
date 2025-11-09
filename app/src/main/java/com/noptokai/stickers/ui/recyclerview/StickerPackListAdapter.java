@@ -9,6 +9,8 @@
 package com.noptokai.stickers.ui.recyclerview;
 
 
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK;
+
 import android.content.Context;
 import android.content.Intent;
 import android.util.TypedValue;
@@ -21,11 +23,9 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
-import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 import com.noptokai.stickers.ui.StickerPackDetailsActivity;
-import com.noptokai.stickers.ui.StickerPackListActivity;
+import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 
 import java.util.List;
 
@@ -70,7 +70,7 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
         viewHolder.titleView.setText(pack.getName());
         viewHolder.container.setOnClickListener(view -> {
             Intent intent = new Intent(view.getContext(), StickerPackDetailsActivity.class);
-            intent.putExtra(StickerPackListActivity.EXTRA_STICKER_PACK, pack);
+            intent.putExtra(EXTRA_STICKER_PACK, pack);
             view.getContext().startActivity(intent);
 
         });
@@ -79,7 +79,7 @@ public class StickerPackListAdapter extends RecyclerView.Adapter<StickerPackList
         //if this sticker pack contains less stickers than the max, then take the smaller size.
         int actualNumberOfStickersToShow = Math.min(maxNumberOfStickersInARow, pack.getStickers().size());
         for (int i = 0; i < actualNumberOfStickersToShow; i++) {
-            final SimpleDraweeView rowImage = (SimpleDraweeView) LayoutInflater.from(context).inflate(R.layout.sticker_packs_list_image_item, viewHolder.imageRowView, false);
+            final ImageView rowImage = (ImageView) LayoutInflater.from(context).inflate(R.layout.sticker_packs_list_image_item, viewHolder.imageRowView, false);
             rowImage.setImageURI(pack.getStickers().get(i).getUri());
             final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rowImage.getLayoutParams();
             final int marginBetweenImages = minMarginBetweenImages - lp.leftMargin - lp.rightMargin;

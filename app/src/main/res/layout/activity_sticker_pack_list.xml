@@ -31,7 +31,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="end|bottom"
         android:layout_margin="16dp"
-        android:contentDescription="Create new sticker pack"
+        android:contentDescription="@string/description_create_new_sticker_pack"
         android:src="@drawable/sticker_3rdparty_add" />
 
 </FrameLayout>

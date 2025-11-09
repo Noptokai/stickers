@@ -10,6 +10,7 @@ package com.noptokai.stickers.ui;
 
 import static com.noptokai.stickers.provider.CustomStickerContentProvider.METHOD_INIT_OR_UPDATE;
 import static com.noptokai.stickers.ui.CreateStickerPackActivity.RESULT_ERROR;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackListViewModel.EXTRA_STICKER_PACK_LIST;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -42,8 +43,6 @@ import java.util.List;
 public class StickerPackListActivity extends AddStickerPackActivity {
 
 
-    public static final String EXTRA_STICKER_PACK_LIST = "sticker_pack_list";
-    public static final String EXTRA_STICKER_PACK = "sticker_pack";
     private static final int STICKER_PREVIEW_DISPLAY_LIMIT = 5;
 
     private LinearLayoutManager packLayoutManager;

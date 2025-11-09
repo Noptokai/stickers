@@ -8,6 +8,10 @@
 
 package com.noptokai.stickers.ui;
 
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_AUTHORITY;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_ID;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_NAME;
+
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -83,9 +87,9 @@ abstract class AddStickerPackActivity extends BaseActivity {
     private Intent createIntentToAddStickerPack(String identifier, String stickerPackName) {
         Intent intent = new Intent();
         intent.setAction("com.whatsapp.intent.action.ENABLE_STICKER_PACK");
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_ID, identifier);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_AUTHORITY, BuildConfig.CONTENT_PROVIDER_AUTHORITY);
-        intent.putExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_NAME, stickerPackName);
+        intent.putExtra(EXTRA_STICKER_PACK_ID, identifier);
+        intent.putExtra(EXTRA_STICKER_PACK_AUTHORITY, BuildConfig.CONTENT_PROVIDER_AUTHORITY);
+        intent.putExtra(EXTRA_STICKER_PACK_NAME, stickerPackName);
         return intent;
     }
 

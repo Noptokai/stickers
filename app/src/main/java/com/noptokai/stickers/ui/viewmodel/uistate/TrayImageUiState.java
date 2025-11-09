@@ -46,6 +46,16 @@ public class TrayImageUiState extends ImageUiState {
         this.isDefault = isDefault;
     }
 
+    public TrayImageUiState(
+            @NonNull String fileName,
+            @NonNull Uri uri,
+            boolean isDefault,
+            byte[] content,
+            boolean temp) {
+        super(fileName, uri, content, temp);
+        this.isDefault = isDefault;
+    }
+
     public TrayImageUiState(Parcel in) {
         super(in.readString(), in.readTypedObject(Uri.CREATOR));
         isDefault = in.readByte() != 0;

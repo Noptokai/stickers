@@ -10,8 +10,15 @@ package com.noptokai.stickers.ui;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
-import static com.noptokai.stickers.ui.StickerPackListActivity.EXTRA_STICKER_PACK;
+import static com.noptokai.stickers.provider.CustomStickerContentProvider.METHOD_UPDATE_STICKER_PACK;
 import static com.noptokai.stickers.ui.fragment.StickerPackCardFragment.EXTRA_CARD_FRAGMENT_TYPE;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_EMAIL;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_ID;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_LICENSE_AGREEMENT;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_PRIVACY_POLICY;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_TRAY_IMAGE_URI;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_WEBSITE;
 
 import android.content.Intent;
 import android.os.AsyncTask;
@@ -27,6 +34,7 @@ import androidx.lifecycle.SavedStateHandleSupport;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.viewmodel.MutableCreationExtras;
 
+import com.noptokai.stickers.BuildConfig;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.ui.fragment.StickerPackCardFragment;
 import com.noptokai.stickers.ui.viewmodel.StickerPackDetailsViewModel;
@@ -43,18 +51,7 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
     /**
      * Do not change below values of below 3 lines as this is also used by WhatsApp
      */
-    public static final String EXTRA_STICKER_PACK_ID = "sticker_pack_id";
-    public static final String EXTRA_STICKER_PACK_AUTHORITY = "sticker_pack_authority";
-    public static final String EXTRA_STICKER_PACK_NAME = "sticker_pack_name";
-
-    public static final String EXTRA_STICKER_PACK_PUBLISHER = "sticker_pack_publisher";
-    public static final String EXTRA_STICKER_PACK_TRAY_IMAGE_URI = "sticker_pack_tray_image_uri";
-    public static final String EXTRA_STICKER_PACK_STICKERS_URIS = "sticker_pack_stickers_uris";
-    public static final String EXTRA_STICKER_PACK_ANIMATION = "sticker_pack_animation";
-    public static final String EXTRA_STICKER_PACK_WEBSITE = "sticker_pack_website";
-    public static final String EXTRA_STICKER_PACK_EMAIL = "sticker_pack_email";
-    public static final String EXTRA_STICKER_PACK_PRIVACY_POLICY = "sticker_pack_privacy_policy";
-    public static final String EXTRA_STICKER_PACK_LICENSE_AGREEMENT = "sticker_pack_license_agreement";
+//    public static final String EXTRA_STICKER_PACK_ID = "sticker_pack_id";
 
 
     private MenuItem editAction;
@@ -111,6 +108,12 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
     }
 
     @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        viewModel.deleteTempDir();
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.sticker_pack_details_toolbar, menu);
         editAction = menu.findItem(R.id.action_edit);
@@ -145,6 +148,7 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
             if (actionId == R.id.action_cancel) {
                 fragment.discardUnsavedChanges();
                 viewModel.discardUnsavedChanges();
+                viewModel.deleteTempDir();
             }
             fragment.disableEditing();
             unsubscribeFromStickerPackChanges();
@@ -206,6 +210,17 @@ public class StickerPackDetailsActivity extends AddStickerPackActivity {
 
     private void handleUpdate(long id) {
         assert id > 0;
+        StickerPackCardFragment fragment = (StickerPackCardFragment) getSupportFragmentManager().findFragmentById(R.id.sticker_pack_card_fragment_container);
+        assert fragment != null;
+        fragment.getStickerPreviewAdapter().setStickerUris(viewModel.getStickerUris());
+        persistImagesInContentProvider();
+    }
+
+    private void persistImagesInContentProvider() {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(EXTRA_STICKER_PACK, viewModel.getStickerPack());
+        getApplication().getContentResolver().call(
+                BuildConfig.CONTENT_PROVIDER_AUTHORITY, METHOD_UPDATE_STICKER_PACK, null, bundle);
     }
 
     private void deleteStickerPack() {

@@ -8,7 +8,11 @@
 
 package com.noptokai.stickers.provider;
 
-import static com.noptokai.stickers.ui.StickerPackListActivity.EXTRA_STICKER_PACK_LIST;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackListViewModel.EXTRA_STICKER_PACK_LIST;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_IMAGE;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_ID;
+import static com.noptokai.stickers.usecase.FileStorageUseCase.NEW_STICKER_PACK_DIR;
 import static com.noptokai.stickers.util.Constants.MIME_TYPE_PNG;
 import static com.noptokai.stickers.util.Constants.MIME_TYPE_WEBP;
 
@@ -32,8 +36,10 @@ import androidx.annotation.Nullable;
 import com.noptokai.stickers.BuildConfig;
 import com.noptokai.stickers.StickerApp;
 import com.noptokai.stickers.config.AppContainer;
+import com.noptokai.stickers.ui.viewmodel.uistate.ImageUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 import com.noptokai.stickers.usecase.IFileStorageUseCase;
 
 import java.io.File;
@@ -88,6 +94,8 @@ public class CustomStickerContentProvider extends ContentProvider {
     private static final int STICKER_PACK_TRAY_ICON_CODE = 5;
 
     public static final String METHOD_INIT_OR_UPDATE = "initOrUpdate";
+    public static final String METHOD_ADD_TEMP_IMG = "addTempImg";
+    public static final String METHOD_UPDATE_STICKER_PACK = "updateStickerPack";
     private static final String AUTHORITY = BuildConfig.CONTENT_PROVIDER_AUTHORITY;
 
     private IFileStorageUseCase fileStorageUseCase;
@@ -131,12 +139,10 @@ public class CustomStickerContentProvider extends ContentProvider {
     public String getType(@NonNull Uri uri) {
         final int matchCode = MATCHER.match(uri);
         return switch (matchCode) {
-            case METADATA_CODE ->
-                    "vnd.android.cursor.dir/vnd." + AUTHORITY + "." + METADATA;
+            case METADATA_CODE -> "vnd.android.cursor.dir/vnd." + AUTHORITY + "." + METADATA;
             case METADATA_CODE_FOR_SINGLE_PACK ->
                     "vnd.android.cursor.item/vnd." + AUTHORITY + "." + METADATA;
-            case STICKERS_CODE ->
-                    "vnd.android.cursor.dir/vnd." + AUTHORITY + "." + STICKERS;
+            case STICKERS_CODE -> "vnd.android.cursor.dir/vnd." + AUTHORITY + "." + STICKERS;
             case STICKERS_ASSET_CODE -> MIME_TYPE_WEBP;
             case STICKER_PACK_TRAY_ICON_CODE -> MIME_TYPE_PNG;
             default -> throw new IllegalArgumentException("Unknown URI: " + uri);
@@ -145,8 +151,13 @@ public class CustomStickerContentProvider extends ContentProvider {
 
     @Override
     public Bundle call(@NonNull String method, String arg, Bundle extras) {
-        if (METHOD_INIT_OR_UPDATE.equals(method)) {
-            initOrUpdate(Objects.requireNonNull(extras.getParcelableArrayList(EXTRA_STICKER_PACK_LIST)));
+        switch (method) {
+            case METHOD_INIT_OR_UPDATE ->
+                    initOrUpdate(Objects.requireNonNull(extras.getParcelableArrayList(EXTRA_STICKER_PACK_LIST)));
+            case METHOD_ADD_TEMP_IMG ->
+                    addTempImage(Objects.requireNonNull(extras.getParcelable(EXTRA_IMAGE)), extras.getString(EXTRA_STICKER_PACK_ID));
+            case METHOD_UPDATE_STICKER_PACK ->
+                    updateStickerPack(Objects.requireNonNull(extras.getParcelable(EXTRA_STICKER_PACK)));
         }
         return null;
     }
@@ -178,6 +189,23 @@ public class CustomStickerContentProvider extends ContentProvider {
             addStickerPackAssetUris(stickerPack);
         }
         this.stickerPacks = stickerPacks;
+    }
+
+    private <T extends ImageUiState> void addTempImage(T image, String stickerPackId) {
+        int assetCode;
+        if (image instanceof TrayImageUiState) {
+            assetCode = STICKER_PACK_TRAY_ICON_CODE;
+        } else if (image instanceof StickerUiState) {
+            assetCode = STICKERS_ASSET_CODE;
+        } else {
+            throw new IllegalArgumentException("Unknown image type");
+        }
+        MATCHER.addURI(AUTHORITY, STICKERS_ASSET + "/" + Objects.requireNonNullElse(stickerPackId, NEW_STICKER_PACK_DIR)
+                + "/" + image.getFileName(), assetCode);
+    }
+
+    private void updateStickerPack(StickerPackUiState stickerPack) {
+        addStickerPackAssetUris(stickerPack);
     }
 
     private void initialize() {

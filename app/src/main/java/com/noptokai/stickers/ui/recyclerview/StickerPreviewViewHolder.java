@@ -9,17 +9,17 @@
 package com.noptokai.stickers.ui.recyclerview;
 
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 
 
 public class StickerPreviewViewHolder extends RecyclerView.ViewHolder {
 
 
-    final SimpleDraweeView stickerPreviewView;
+    final ImageView stickerPreviewView;
 
 
     StickerPreviewViewHolder(final View itemView) {

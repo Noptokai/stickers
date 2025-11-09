@@ -35,7 +35,7 @@ public class StickerPackListItemViewHolder extends RecyclerView.ViewHolder {
         container = itemView;
         titleView = itemView.findViewById(R.id.sticker_pack_title);
         publisherView = itemView.findViewById(R.id.sticker_pack_publisher);
-        fileSizeView = itemView.findViewById(R.id.sticker_pack_filesize);
+        fileSizeView = itemView.findViewById(R.id.sticker_pack_file_size);
         addButton = itemView.findViewById(R.id.add_button_on_list);
         imageRowView = itemView.findViewById(R.id.sticker_packs_list_item_image_list);
         animatedStickerPackIndicator = itemView.findViewById(R.id.sticker_pack_animation_indicator);

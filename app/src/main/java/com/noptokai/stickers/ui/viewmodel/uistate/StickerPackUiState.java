@@ -82,6 +82,10 @@ public class StickerPackUiState implements Parcelable {
         this.error = e;
     }
 
+    public void addSticker(@NonNull StickerUiState sticker) {
+        stickers.add(sticker);
+    }
+
     public void addStickers(@NonNull List<StickerUiState> stickerList) {
         stickers.addAll(stickerList);
     }

@@ -16,6 +16,8 @@ import lombok.NonNull;
 public class StickerPackListViewModel extends BaseViewModel {
 
 
+    public static final String EXTRA_STICKER_PACK_LIST = "sticker_pack_list";
+
     public static final ViewModelInitializer<StickerPackListViewModel> INITIALIZER = new ViewModelInitializer<>(
             StickerPackListViewModel.class,
             StickerPackListViewModel::new);

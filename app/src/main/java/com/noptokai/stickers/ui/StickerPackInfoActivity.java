@@ -8,6 +8,12 @@
 
 package com.noptokai.stickers.ui;
 
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_EMAIL;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_LICENSE_AGREEMENT;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_PRIVACY_POLICY;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_TRAY_IMAGE_URI;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_WEBSITE;
+
 import android.content.Intent;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
@@ -38,11 +44,11 @@ public class StickerPackInfoActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sticker_pack_info);
 
-        final String trayIconUriString = getIntent().getStringExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_TRAY_IMAGE_URI);
-        final String website = getIntent().getStringExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_WEBSITE);
-        final String email = getIntent().getStringExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_EMAIL);
-        final String privacyPolicy = getIntent().getStringExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_PRIVACY_POLICY);
-        final String licenseAgreement = getIntent().getStringExtra(StickerPackDetailsActivity.EXTRA_STICKER_PACK_LICENSE_AGREEMENT);
+        final String trayIconUriString = getIntent().getStringExtra(EXTRA_STICKER_PACK_TRAY_IMAGE_URI);
+        final String website = getIntent().getStringExtra(EXTRA_STICKER_PACK_WEBSITE);
+        final String email = getIntent().getStringExtra(EXTRA_STICKER_PACK_EMAIL);
+        final String privacyPolicy = getIntent().getStringExtra(EXTRA_STICKER_PACK_PRIVACY_POLICY);
+        final String licenseAgreement = getIntent().getStringExtra(EXTRA_STICKER_PACK_LICENSE_AGREEMENT);
         final TextView trayIcon = findViewById(R.id.tray_icon);
         try {
             final InputStream inputStream = getContentResolver().openInputStream(Uri.parse(trayIconUriString));

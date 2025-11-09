@@ -3,8 +3,11 @@ package com.noptokai.stickers.ui.fragment;
 import static android.content.ContentResolver.SCHEME_ANDROID_RESOURCE;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
+import static com.noptokai.stickers.provider.CustomStickerContentProvider.METHOD_ADD_TEMP_IMG;
 import static com.noptokai.stickers.ui.recyclerview.StickerPreviewAdapter.PICK_STICKERS_BUTTON_IMAGE_URI;
 import static com.noptokai.stickers.ui.recyclerview.StickerPreviewAdapter.isSticker;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_IMAGE;
+import static com.noptokai.stickers.ui.viewmodel.StickerPackViewModel.EXTRA_STICKER_PACK_ID;
 import static com.noptokai.stickers.util.Constants.DEFAULT_TRAY_IMAGE_FILENAME;
 import static com.noptokai.stickers.util.Constants.MIME_TYPE_PNG;
 
@@ -19,10 +22,13 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -36,7 +42,6 @@ import androidx.recyclerview.selection.StorageStrategy;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.BuildConfig;
 import com.noptokai.stickers.R;
 import com.noptokai.stickers.ui.recyclerview.RecyclerViewScrollListener;
@@ -46,10 +51,12 @@ import com.noptokai.stickers.ui.recyclerview.selection.UriKeyProvider;
 import com.noptokai.stickers.ui.viewmodel.NewStickerPackViewModel;
 import com.noptokai.stickers.ui.viewmodel.StickerPackDetailsViewModel;
 import com.noptokai.stickers.ui.viewmodel.StickerPackViewModel;
+import com.noptokai.stickers.ui.viewmodel.uistate.ImageUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -110,6 +117,9 @@ public class StickerPackCardFragment extends Fragment {
 
         initAdapter(view);
         initFragment(packNameEditText, authorEditText, animationCheckBox);
+
+        viewModel.savedTempSticker().observe(getViewLifecycleOwner(), this::handleSavedTempSticker);
+        viewModel.savedTempTrayImage().observe(getViewLifecycleOwner(), this::handleSavedTempTrayImage);
     }
 
     @Override
@@ -236,34 +246,56 @@ public class StickerPackCardFragment extends Fragment {
         }
     }
 
-    private void addPickedStickers(@NonNull List<Uri> uris) {
-        viewModel.addStickers(uris);
-        stickerPreviewAdapter.addPickedStickers(uris);
-        setStickerCountLabel(viewModel.getStickerPack().getStickers().size());
-    }
-
-    private void removeSelectedStickers(View v) {
-        List<StickerUiState> stickersToRemove = viewModel.getStickers().stream()
-                .filter(sticker -> stickerPreviewAdapter.getSelectionTracker().getSelection().contains(sticker.getUri()))
-                .collect(Collectors.toList());
-        viewModel.removeStickers(stickersToRemove);
-        stickerPreviewAdapter.removeUris(stickersToRemove.stream()
-                .map(StickerUiState::getUri)
-                .collect(Collectors.toList()));
-    }
-
-
-    private void pickTrayImageCallBack(Uri uri) {
-        if (uri != null) {
-            viewModel.setTrayImage(uri);
-            trayImageButton.setImageURI(uri);
-        }
-    }
-
     private void pickTrayImage(View v) {
         pickTrayImage.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(new ActivityResultContracts.PickVisualMedia.SingleMimeType(MIME_TYPE_PNG))
                 .build());
+    }
+
+    private void addPickedStickers(@NonNull List<Uri> uris) {
+        viewModel.saveTempStickerFiles(uris);
+    }
+
+    private void pickTrayImageCallBack(Uri uri) {
+        if (uri != null) {
+            try {
+                viewModel.saveTempTrayImage(uri);
+            } catch (IOException e) {
+                Toast.makeText(getContext(), "Couldn't save tray image", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void handleSavedTempSticker(StickerUiState sticker) {
+        addToContentProvider(sticker);
+        viewModel.addSticker(sticker);
+        stickerPreviewAdapter.addPickedSticker(sticker.getUri());
+        setStickerCountLabel(viewModel.getStickers().size());
+    }
+
+    private void handleSavedTempTrayImage(TrayImageUiState trayImageUiState) {
+        addToContentProvider(trayImageUiState);
+        viewModel.setTrayImage(trayImageUiState);
+        trayImageButton.setImageURI(trayImageUiState.getUri());
+    }
+
+    private void removeSelectedStickers(View v) {
+        List<StickerUiState> selectedStickers = viewModel.getStickers().stream()
+                .filter(sticker -> stickerPreviewAdapter.getSelectionTracker().getSelection().contains(sticker.getUri()))
+                .collect(Collectors.toList());
+        viewModel.removeStickers(selectedStickers);
+        stickerPreviewAdapter.removeStickers(selectedStickers.stream()
+                .map(StickerUiState::getUri)
+                .collect(Collectors.toList()));
+        setStickerCountLabel(viewModel.getStickers().size());
+    }
+
+    private <T extends ImageUiState> void addToContentProvider(T image) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(EXTRA_IMAGE, image);
+        bundle.putString(EXTRA_STICKER_PACK_ID, viewModel.getStickerPack().getIdentifier());
+        requireContext().getContentResolver().call(
+                BuildConfig.CONTENT_PROVIDER_AUTHORITY, METHOD_ADD_TEMP_IMG, null, bundle);
     }
 
     private void initFragment(EditText packNameEditText, EditText authorEditText, CheckBox animationCheckBox) {
@@ -303,7 +335,7 @@ public class StickerPackCardFragment extends Fragment {
         authorView.setText(stickerPack.getPublisher());
         animationView.setChecked(stickerPack.isAnimatedStickerPack());
         trayImageButton.setImageURI(stickerPack.getTrayImage().getUri());
-        setStickerCountLabel(viewModel.getStickerPack().getStickers().size());
+        setStickerCountLabel(stickerPack.getStickers().size());
         disableInputViews(packNameView, authorView, animationView);
     }
 
@@ -316,8 +348,23 @@ public class StickerPackCardFragment extends Fragment {
     private RecyclerView initRecyclerView(View v) {
         layoutManager = new GridLayoutManager(getContext(), 1);
         RecyclerView recyclerView = v.findViewById(R.id.sticker_list);
-        recyclerView.setLayoutManager(layoutManager);
-        recyclerView.getViewTreeObserver().addOnGlobalLayoutListener(this::setNumColumns);
+        // Attach an OnGlobalLayoutListener to wait for the view to be measured
+        recyclerView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                int recyclerViewWidth = recyclerView.getWidth();
+                if (recyclerViewWidth > 0) {
+                    // Remove the listener so it doesn't run again.
+                    recyclerView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+
+                    // Calculate the number of columns with the correct width
+                    numColumns = Math.max(1, recyclerViewWidth / stickerWidth);
+
+                    layoutManager = new GridLayoutManager(getActivity(), numColumns);
+                    recyclerView.setLayoutManager(layoutManager);
+                }
+            }
+        });
         recyclerView.addOnScrollListener(new RecyclerViewScrollListener());
 
         selectedStickersView = v.findViewById(R.id.selected_stickers_view);
@@ -330,7 +377,7 @@ public class StickerPackCardFragment extends Fragment {
         if (stickerPreviewAdapter == null) {
             List<Uri> stickerUris = initAdapterList();
             RecyclerView recyclerView = initRecyclerView(v);
-            SimpleDraweeView expandedStickerPreview = v.findViewById(R.id.sticker_details_expanded_sticker);
+            ImageView expandedStickerPreview = v.findViewById(R.id.sticker_details_expanded_sticker);
             Drawable selectedStickerBorder = ResourcesCompat.getDrawable(getResources(), R.drawable.sticker_border, null);
             assert selectedStickerBorder != null;
             stickerPreviewAdapter = new StickerPreviewAdapter(
@@ -420,17 +467,6 @@ public class StickerPackCardFragment extends Fragment {
 
     private void hideStickerPreviewMultiSelectLayout() {
         selectedStickersView.setVisibility(GONE);
-    }
-
-    private void setNumColumns() {
-        int numColumns = stickerPreviewAdapter.getRecyclerViewWidth() / stickerWidth;
-        if (this.numColumns != numColumns) {
-            layoutManager.setSpanCount(numColumns);
-            this.numColumns = numColumns;
-            if (stickerPreviewAdapter != null) {
-                stickerPreviewAdapter.notifyDataSetChanged();
-            }
-        }
     }
 
     private Type getType() {

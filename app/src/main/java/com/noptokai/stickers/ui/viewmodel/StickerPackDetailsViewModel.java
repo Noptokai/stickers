@@ -2,12 +2,11 @@ package com.noptokai.stickers.ui.viewmodel;
 
 import static com.noptokai.stickers.domain.StickerOperation.ADD;
 import static com.noptokai.stickers.domain.StickerOperation.REMOVE;
-import static com.noptokai.stickers.ui.StickerPackListActivity.EXTRA_STICKER_PACK;
 
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandleSupport;
@@ -20,11 +19,13 @@ import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
@@ -82,17 +83,20 @@ public class StickerPackDetailsViewModel extends StickerPackViewModel {
     public void updateStickerPack() {
         if (!getStickerPack().equals(stickerPackUpdate)) {
             boolean stickerPackHasChanges = stickerPackHasChanges();
-            applyChangesToStickerPack();
             getDisposables().add(
                     stickerPackUseCase().updateStickerPack(
-                                    getStickerPack(),
+                                    stickerPackUpdate,
                                     stickerPackHasChanges,
                                     updatedTrayImage,
                                     stickersChangeRegistry)
                             .observeOn(AndroidSchedulers.mainThread())
                             .subscribeOn(Schedulers.io())
-                            .doOnComplete(() -> updatedId.setValue(Long.parseLong(getStickerPack().getIdentifier())))
-                            .doOnError(e -> updatedId.setValue(0L))
+                            .doOnSuccess(stickerPackUiState -> updatedId.setValue(Long.parseLong(stickerPackUiState.getIdentifier())))
+                            .doOnError(e -> {
+                                updatedId.setValue(0L);
+                                Log.d(getClass().getSimpleName(), "Error updating sticker pack", e);
+                            })
+                            .doAfterSuccess(this::applyChangesToStickerPack)
                             .subscribe()
             );
         }
@@ -126,10 +130,9 @@ public class StickerPackDetailsViewModel extends StickerPackViewModel {
     }
 
     @Override
-    public void setTrayImage(Uri uri) {
-        TrayImageUiState trayImage = toTrayImage(uri);
+    public void setTrayImage(TrayImageUiState trayImage) {
         if (!haveSameContent(getStickerPack().getTrayImage(), trayImage)) {
-            stickerPackUpdate.setTrayImage(toTrayImage(uri));
+            stickerPackUpdate.setTrayImage(trayImage);
             updatedTrayImage = true;
             emmitChange();
         }
@@ -137,21 +140,34 @@ public class StickerPackDetailsViewModel extends StickerPackViewModel {
 
     @Override
     public List<StickerUiState> getStickers() {
-        return getStickerPackUpdate().getStickers();
+        return stickerPackUpdate.getStickers();
     }
 
     @Override
-    public void addStickers(List<Uri> uris) {
-        List<StickerUiState> stickers = toStickers(uris);
-        stickerPackUpdate.addStickers(stickers);
-        stickers.forEach(sticker -> stickersChangeRegistry.put(sticker, ADD));
+    public List<Uri> getStickerUris() {
+        return stickerPackUpdate.getStickers().stream().map(StickerUiState::getUri).collect(Collectors.toList());
+    }
+
+    @Override
+    public void addSticker(StickerUiState sticker) {
+        stickerPackUpdate.addSticker(sticker);
+        stickersChangeRegistry.put(sticker, ADD);
         emmitChange();
     }
 
     @Override
     public void removeStickers(List<StickerUiState> stickers) {
+        List<StickerUiState> tempStickersToRemove = new ArrayList<>();
+        stickers.forEach(sticker -> {
+            if (sticker.isTemp()) {
+                stickersChangeRegistry.remove(sticker);
+                tempStickersToRemove.add(sticker);
+            } else {
+                stickersChangeRegistry.putIfAbsent(sticker, REMOVE);
+            }
+        });
+        removeTempStickers(tempStickersToRemove);
         stickerPackUpdate.removeStickers(stickers);
-        stickers.forEach(sticker -> stickersChangeRegistry.putIfAbsent(sticker, REMOVE));
         emmitChange();
     }
 
@@ -178,8 +194,8 @@ public class StickerPackDetailsViewModel extends StickerPackViewModel {
         } else if (other == null) {
             return false;
         } else {
-            byte[] oneContent = Optional.ofNullable(one.getContent()).orElse(getExternalImageBytes(one.getUri()));
-            byte[] otherContent = Optional.ofNullable(other.getContent()).orElse(getExternalImageBytes(other.getUri()));
+            byte[] oneContent = Optional.ofNullable(one.getContent()).orElse(new byte[]{});
+            byte[] otherContent = Optional.ofNullable(other.getContent()).orElse(new byte[]{});
             return Arrays.equals(oneContent, otherContent);
         }
     }
@@ -198,22 +214,20 @@ public class StickerPackDetailsViewModel extends StickerPackViewModel {
         }
     }
 
-    private void applyChangesToStickerPack() {
-        if (!TextUtils.isEmpty(stickerPackUpdate.getName()) && !getStickerPack().getName().equals(stickerPackUpdate.getName())) {
-            getStickerPack().setName(stickerPackUpdate.getName());
-        }
-        if (!TextUtils.isEmpty(stickerPackUpdate.getPublisher()) && !getStickerPack().getPublisher().equals(stickerPackUpdate.getPublisher())) {
-            getStickerPack().setPublisher(stickerPackUpdate.getPublisher());
-        }
-        if (getStickerPack().isAnimatedStickerPack() != stickerPackUpdate.isAnimatedStickerPack()) {
-            getStickerPack().setAnimatedStickerPack(stickerPackUpdate.isAnimatedStickerPack());
-        }
-        if (stickerPackUpdate.getTrayImage() != null && !getStickerPack().getTrayImage().equals(stickerPackUpdate.getTrayImage())) {
-            getStickerPack().setTrayImage(stickerPackUpdate.getTrayImage());
-        }
-        if (getStickerPack().getStickers() != null && !getStickerPack().getStickers().equals(stickerPackUpdate.getStickers())) {
-            getStickerPack().setStickers(stickerPackUpdate.getStickers());
-        }
+    private void applyChangesToStickerPack(StickerPackUiState updatedStickerPack) {
+        getStickerPack().setName(updatedStickerPack.getName());
+        getStickerPack().setPublisher(updatedStickerPack.getPublisher());
+        getStickerPack().setAnimatedStickerPack(updatedStickerPack.isAnimatedStickerPack());
+        updatedStickerPack.getTrayImage().setContent(stickerPackUpdate.getTrayImage().getContent());
+        getStickerPack().setTrayImage(updatedStickerPack.getTrayImage());
+        updatedStickerPack.getStickers().forEach(updatedSticker -> {
+            stickerPackUpdate.getStickers().stream()
+                    .filter(sticker -> sticker.getUri().equals(updatedSticker.getUri()))
+                    .findFirst()
+                    .ifPresent(matchedSticker -> updatedSticker.setContent(matchedSticker.getContent()));
+        });
+        getStickerPack().setStickers(updatedStickerPack.getStickers());
+        stickerPackUpdate = cloneStickerPack(getStickerPack());
     }
 
     private void emmitChange() {

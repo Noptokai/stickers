@@ -44,6 +44,12 @@ public class CreateStickerPackActivity extends BaseActivity {
         initSupportActionBar(true, R.string.title_activity_create_sticker_pack);
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        viewModel.deleteTempDir();
+    }
+
     private void addStickerPackCardFragment(Bundle savedInstanceState) {
         Bundle args = new Bundle(1);
         args.putSerializable(EXTRA_CARD_FRAGMENT_TYPE, StickerPackCardFragment.Type.CREATE);

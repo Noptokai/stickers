@@ -3,20 +3,25 @@ package com.noptokai.stickers.usecase;
 import static com.noptokai.stickers.domain.StickerOperation.ADD;
 import static com.noptokai.stickers.domain.StickerOperation.REMOVE;
 
-import android.util.Log;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 
 import com.noptokai.stickers.dao.IStickerPackDao;
 import com.noptokai.stickers.domain.StickerOperation;
 import com.noptokai.stickers.domain.entity.Sticker;
+import com.noptokai.stickers.domain.entity.StickerPack;
 import com.noptokai.stickers.domain.entity.StickerPackWithStickers;
+import com.noptokai.stickers.ui.viewmodel.uistate.ImageUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 import com.noptokai.stickers.util.Mapper;
 import com.noptokai.stickers.util.StickerPackValidator;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,9 +34,6 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class StickerPackUseCase implements IStickerPackUseCase {
-
-
-    private static final String TAG = "StickerPackUseCase";
 
 
     private final IFileStorageUseCase fileStorageUseCase;
@@ -48,16 +50,16 @@ public class StickerPackUseCase implements IStickerPackUseCase {
     @Override
     public Single<Long> createStickerPack(@NonNull StickerPackUiState stickerPack) {
         validator.validateCreation(stickerPack);
-        StickerPackWithStickers stickerPackEntity = mapper.toEntity(stickerPack);
-        return dao.insert(stickerPackEntity.getStickerPack())
+        StickerPack stickerPackEntity = mapper.toEntityIgnoreStickers(stickerPack);
+        return dao.insert(stickerPackEntity)
                 .flatMap(id -> insertStickers(
-                        stickerPackEntity.getStickers(),
+                        stickerPack.getStickers(),
                         id))
-                .flatMap(id -> saveAssets(stickerPack, id));
+                .flatMap(this::saveAssets);
     }
 
     @Override
-    public Completable updateStickerPack(
+    public Single<StickerPackUiState> updateStickerPack(
             @NonNull StickerPackUiState stickerPack,
             boolean updatedStickerPack,
             boolean updatedTrayImage,
@@ -65,15 +67,17 @@ public class StickerPackUseCase implements IStickerPackUseCase {
 
         validator.validateUpdate(stickerPack, updatedTrayImage, updatedStickers(stickersChangeRegistry));
         String stickerPackId = stickerPack.getIdentifier();
-        TrayImageUiState trayImageUpdated = updatedTrayImage ? stickerPack.getTrayImage() : null;
         List<StickerUiState> removedStickers = getStickersToUpdate(stickersChangeRegistry, REMOVE);
         List<StickerUiState> addedStickers = getStickersToUpdate(stickersChangeRegistry, ADD);
 
-        return deleteStickerEntitiesAndAssets(removedStickers, stickerPackId)
-                .andThen(deleteTrayImageAsset(updatedTrayImage, stickerPackId))
+        return deleteRemovedStickers(removedStickers, stickerPackId)
+                .andThen(deleteOldTrayImageIfUpdated(updatedTrayImage, stickerPackId))
+                .andThen(moveTempFilesAndUpdateUris(addedStickers, stickerPack.getTrayImage(), stickerPackId))
+                .andThen(insertStickers(addedStickers, Long.parseLong(stickerPackId))).ignoreElement()
                 .andThen(updateStickerPack(stickerPack, updatedStickerPack || updatedTrayImage))
-                .andThen(addStickersToStickerPackAndSaveStickerFiles(addedStickers, stickerPackId))
-                .andThen(saveTrayImageAsset(trayImageUpdated, stickerPackId));
+                .andThen(fileStorageUseCase.deleteTempDir(stickerPackId))
+                .andThen(dao.getStickerPackById(Long.parseLong(stickerPackId)))
+                .map(mapper::toUiState);
     }
 
     @Override
@@ -83,68 +87,100 @@ public class StickerPackUseCase implements IStickerPackUseCase {
                 .andThen(dao.deleteStickerPackAndStickers(stickerPackEntity.getStickerPack(), stickerPackEntity.getStickers()));
     }
 
-    private boolean updatedStickers(Map<StickerUiState, StickerOperation> stickersChangeRegistry) {
-        return !stickersChangeRegistry.isEmpty();
+    @Override
+    public Flowable<StickerUiState> saveTempStickers(List<StickerUiState> stickers, String stickerPackId) {
+        return Flowable.fromIterable(stickers)
+                .flatMap(sticker -> {
+                    String uniqueFileName = fileStorageUseCase.getUpdatedFileNameIfExists(sticker.getFileName(), stickerPackId, true);
+                    return fileStorageUseCase.saveTempImage(uniqueFileName, stickerPackId, sticker.getContent())
+                            .map(path -> updateImage(sticker, path, true))
+                            .toFlowable();
+                });
     }
 
-    private Completable deleteStickerEntitiesAndAssets(List<StickerUiState> stickers, String stickerPackId) {
-        if (stickers != null) {
-            Log.d(TAG, String.format("Deleting %d stickers", stickers.size()));
-            return dao.deleteStickers(mapper.toEntityStickerList(stickers, Long.parseLong(stickerPackId)))
-                    .andThen(fileStorageUseCase.deleteStickers(stickers, stickerPackId));
-        }
-        return Completable.complete();
+    @Override
+    public Completable removeTempStickers(List<StickerUiState> stickers, String stickerPackId) {
+        return Flowable.fromIterable(stickers)
+                .flatMapCompletable(sticker ->
+                        fileStorageUseCase.deleteFile(sticker.getFileName(), stickerPackId, true)
+                );
     }
 
-    private Completable deleteTrayImageAsset(boolean updateTrayImage, String stickerPackId) {
-        if (updateTrayImage) {
-            return fileStorageUseCase.deleteTrayImage(stickerPackId);
-        }
-        return Completable.complete();
+    @Override
+    public Single<TrayImageUiState> saveTempTrayImage(TrayImageUiState trayImage, String stickerPackId) throws IOException {
+        return fileStorageUseCase.deleteTrayImageIfExists(stickerPackId, true)
+                .andThen(fileStorageUseCase.saveTempImage(trayImage.getFileName(), stickerPackId, trayImage.getContent()))
+                .map(path -> updateImage(trayImage, path, true));
     }
 
-    private Completable saveTrayImageAsset(TrayImageUiState trayImageUiState, String stickerPackId) {
-        if (trayImageUiState != null) {
-            return fileStorageUseCase.saveTrayImage(trayImageUiState, stickerPackId);
+    @Override
+    public Completable deleteTempDir(String stickerPackId) {
+        return fileStorageUseCase.deleteTempDir(stickerPackId);
+    }
+
+    private <T extends ImageUiState> T updateImage(T image, Path path, boolean temp) {
+        image.setFileName(path.getFileName().toString());
+        image.setUri(Uri.fromFile(path.toFile().getAbsoluteFile()));
+        image.setTemp(temp);
+        return image;
+    }
+
+    private Single<Long> saveAssets(long stickerPackId) {
+        String identifier = String.valueOf(stickerPackId);
+        return fileStorageUseCase.renameNewStickerPackDir(identifier).toSingleDefault(stickerPackId);
+    }
+
+    private Single<Long> insertStickers(List<StickerUiState> addedStickers, long stickerPackId) {
+        List<Sticker> stickerEntities = mapper.toEntityStickerList(addedStickers, stickerPackId);
+        return dao.insertStickers(stickerEntities).toSingleDefault(stickerPackId);
+    }
+
+    private Completable deleteRemovedStickers(List<StickerUiState> stickers, String stickerPackId) {
+        if (stickers == null) {
+            return Completable.complete();
         }
-        return Completable.complete();
+        return dao.deleteStickers(mapper.toEntityStickerList(stickers, Long.parseLong(stickerPackId)))
+                .andThen(deleteStickerAssets(stickers, stickerPackId));
+    }
+
+    private Completable deleteStickerAssets(List<StickerUiState> stickers, String stickerPackId) {
+        if (stickers == null) {
+            return Completable.complete();
+        }
+        return Flowable.fromIterable(stickers)
+                .flatMapCompletable(sticker ->
+                        fileStorageUseCase.deleteFile(sticker.getFileName(), stickerPackId, false));
+    }
+
+    private Completable deleteOldTrayImageIfUpdated(boolean updatedTrayImage, String stickerPackId) {
+        if (!updatedTrayImage) {
+            return Completable.complete();
+        }
+        return Completable.fromCallable(() -> fileStorageUseCase.deleteTrayImageIfExists(stickerPackId, false));
     }
 
     private Completable updateStickerPack(StickerPackUiState stickerPack, boolean updatedStickerPack) {
-        if (updatedStickerPack) {
-            return dao.updateStickerPack(mapper.toEntity(stickerPack).getStickerPack());
+        if (!updatedStickerPack) {
+            return Completable.complete();
         }
-        return Completable.complete();
+        return dao.updateStickerPack(mapper.toEntityIgnoreStickers(stickerPack));
     }
 
-    private Completable addStickersToStickerPackAndSaveStickerFiles(List<StickerUiState> addedStickers, String stickerPackId) {
-        if (addedStickers != null) {
-            long packId = Long.parseLong(stickerPackId);
-            List<Sticker> stickersToAdd = mapper.toEntityStickerList(addedStickers, packId);
-            return insertStickers(stickersToAdd, packId).ignoreElement()
-                    .andThen(fileStorageUseCase.saveSticker(addedStickers, stickerPackId));
+    private Completable moveTempFilesAndUpdateUris(@NonNull List<StickerUiState> addedStickers, @NonNull TrayImageUiState trayImage, @NonNull String stickerPackId) {
+        List<ImageUiState> imagesToMove = new ArrayList<>(addedStickers);
+        if (trayImage.isTemp()) {
+            imagesToMove.add(trayImage);
         }
-        return Completable.complete();
-    }
-
-    private Single<Long> insertStickers(List<Sticker> stickers, long stickerPackId) {
-        if (stickerPackId != 0) {
-            setStickerPackId(stickers, stickerPackId);
-        }
-        Log.d(TAG, String.format("Inserted %d stickers", stickers.size()));
-        return dao.insertStickers(stickers).toSingle(() -> stickerPackId);
-    }
-
-    private Single<Long> saveAssets(StickerPackUiState stickerPack, long stickerPackId) {
-        String identifier = String.valueOf(stickerPackId);
-        return fileStorageUseCase.saveTrayImage(stickerPack.getTrayImage(), identifier)
-                .andThen(fileStorageUseCase.saveSticker(stickerPack.getStickers(), identifier))
-                .toSingle(() -> stickerPackId);
+        return Flowable.fromIterable(imagesToMove)
+                .flatMapSingle(image ->
+                        fileStorageUseCase.moveTempFile(image.getFileName(), stickerPackId)
+                                .map(newPath -> updateImage(image, newPath, false))
+                ).ignoreElements();
     }
 
     private List<StickerUiState> getStickersToUpdate(Map<StickerUiState, StickerOperation> stickersChangeRegistry, StickerOperation op) {
         if (!updatedStickers(stickersChangeRegistry)) {
-            return null;
+            return new ArrayList<>();
         }
         return stickersChangeRegistry.entrySet().stream()
                 .filter(entry -> op == entry.getValue())
@@ -152,9 +188,8 @@ public class StickerPackUseCase implements IStickerPackUseCase {
                 .collect(Collectors.toList());
     }
 
-    private void setStickerPackId(List<Sticker> stickers, long stickerPackId) {
-        assert stickerPackId > 0;
-        stickers.forEach(sticker -> sticker.setStickerPackId(stickerPackId));
+    private boolean updatedStickers(Map<StickerUiState, StickerOperation> stickersChangeRegistry) {
+        return !stickersChangeRegistry.isEmpty();
     }
 
 }

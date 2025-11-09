@@ -27,6 +27,10 @@ public interface IStickerPackDao {
     @Query("SELECT * FROM stickerpack")
     Flowable<List<StickerPackWithStickers>> getAll();
 
+    @Transaction
+    @Query("SELECT * FROM stickerpack WHERE id = :stickerPackId")
+    Single<StickerPackWithStickers> getStickerPackById(long stickerPackId);
+
     @Insert
     Single<Long> insert(StickerPack stickerPack);
 

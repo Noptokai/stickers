@@ -9,14 +9,17 @@ import lombok.Data;
 
 
 @Data
-public class StickerPackWithStickers{
+public class StickerPackWithStickers {
 
 
-    @Embedded StickerPack stickerPack;
-    @Relation(entityColumn = "stickerPackId", parentColumn = "id") List<Sticker> stickers;
+    @Embedded
+    StickerPack stickerPack;
+    @Relation(entityColumn = "stickerPackId", parentColumn = "id")
+    List<Sticker> stickers;
 
 
-    public StickerPackWithStickers(){}
+    public StickerPackWithStickers() {
+    }
 
 
     public StickerPackWithStickers(StickerPack stickerPack, List<Sticker> stickers) {

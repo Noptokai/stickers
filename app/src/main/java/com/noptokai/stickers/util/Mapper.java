@@ -36,6 +36,16 @@ public class Mapper {
                 stickerEntities);
     }
 
+    public StickerPack toEntityIgnoreStickers(@NonNull StickerPackUiState stickerPack) {
+        long stickerPackId = TextUtils.isEmpty(stickerPack.getIdentifier()) ? 0 : Long.parseLong(stickerPack.getIdentifier());
+        return new StickerPack(
+                stickerPackId,
+                stickerPack.getName(),
+                stickerPack.getPublisher(),
+                stickerPack.getTrayImage().getFileName(),
+                stickerPack.isAnimatedStickerPack());
+    }
+
     public Sticker toEntity(@NonNull StickerUiState sticker, long stickerPackId) {
         return new Sticker(sticker.getId(), sticker.getFileName(), stickerPackId);
     }

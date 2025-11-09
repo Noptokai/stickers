@@ -1,8 +1,8 @@
 package com.noptokai.stickers.util;
 
 
-import static com.noptokai.stickers.util.Constants.PNG_EXTENSION;
-import static com.noptokai.stickers.util.Constants.WEBP_EXTENSION;
+import static com.noptokai.stickers.util.Constants.EXTENSION_PNG;
+import static com.noptokai.stickers.util.Constants.EXTENSION_WEBP;
 
 import android.text.TextUtils;
 
@@ -67,7 +67,7 @@ public class StickerPackValidator {
         if (trayImage.getUri() == null) {
             throw new IllegalStateException("sticker pack tray image uri is empty");
         }
-        validateFileName(trayImage.getFileName(), PNG_EXTENSION);
+        validateFileName(trayImage.getFileName(), EXTENSION_PNG);
     }
 
     private void validateTrayIconImageContent(TrayImageUiState trayImage) {
@@ -83,7 +83,7 @@ public class StickerPackValidator {
         if (trayImage.getUri() == null) {
             throw new IllegalStateException("sticker pack tray image uri is empty");
         }
-        validateFileName(trayImage.getFileName(), PNG_EXTENSION);
+        validateFileName(trayImage.getFileName(), EXTENSION_PNG);
     }
 
     private void validateStickers(ArrayList<StickerUiState> stickers) {
@@ -95,7 +95,7 @@ public class StickerPackValidator {
         if (sticker.getUri() == null) {
             throw new IllegalStateException("sticker uri can not be null");
         }
-        validateFileName(sticker.getFileName(), WEBP_EXTENSION);
+        validateFileName(sticker.getFileName(), EXTENSION_WEBP);
     }
 
     private void validateFileName(String fileName, @NonNull String expectedExtension) {

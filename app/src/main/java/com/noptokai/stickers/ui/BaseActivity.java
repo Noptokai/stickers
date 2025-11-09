@@ -26,7 +26,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
-    public void initSupportActionBar(boolean homeAsUp, int titleResourceId){
+    public void initSupportActionBar(boolean homeAsUp, int titleResourceId) {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(homeAsUp);
             getSupportActionBar().setTitle(titleResourceId);

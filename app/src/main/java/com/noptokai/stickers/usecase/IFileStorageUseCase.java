@@ -3,13 +3,12 @@ package com.noptokai.stickers.usecase;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
-import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
-
 import java.io.File;
-import java.util.List;
+import java.io.IOException;
+import java.nio.file.Path;
 
 import io.reactivex.Completable;
+import io.reactivex.Single;
 
 
 public interface IFileStorageUseCase {
@@ -18,13 +17,20 @@ public interface IFileStorageUseCase {
     @Nullable
     File getFile(@NonNull String fileName, @NonNull String stickerPackId);
 
-    Completable saveTrayImage(@NonNull TrayImageUiState trayImage, @NonNull String stickerPackId);
+    Single<Path> saveTempImage(@NonNull String fileName, String stickerPackId, byte[] content);
 
-    Completable saveSticker(@NonNull List<StickerUiState> stickers, @NonNull String stickerPackId);
+    Completable deleteFile(@NonNull String fileName, String stickerPackId, boolean temp) throws IOException;
+
+    Completable deleteTrayImageIfExists(String identifier, boolean temp) throws IOException;
 
     Completable deleteStickerPackAssets(@NonNull String stickerPackId);
 
-    Completable deleteStickers(List<StickerUiState> stickers, String identifier);
+    Completable renameNewStickerPackDir(@NonNull String stickerPackId);
 
-    Completable deleteTrayImage(String identifier);
+    Single<Path> moveTempFile(String fileName, @NonNull String stickerPackId);
+
+    Completable deleteTempDir(String stickerPackId);
+
+    String getUpdatedFileNameIfExists(@NonNull String fileName, String stickerPackId, boolean temp);
+
 }

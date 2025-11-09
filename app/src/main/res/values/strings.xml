@@ -79,4 +79,9 @@
     <!-- Sticker count label -->
     <string name="sticker_count_label" formatted="true">"%d %s."</string>
 
+    <string name="description_sticker_pack">Sticker pack</string>
+    <string name="description_create_new_sticker_pack">Create new sticker pack</string>
+    <string name="description_sticker_preview">Sticker preview</string>
+    <string name="description_expanded_sticker_preview">Expanded sticker preview</string>
+
 </resources>

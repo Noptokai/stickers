@@ -16,9 +16,11 @@ public abstract class ImageUiState implements Parcelable {
     private String fileName;
     private Uri uri;
     private byte[] content;
+    private boolean temp;
 
 
-    public ImageUiState(){}
+    public ImageUiState() {
+    }
 
     public ImageUiState(@NonNull String fileName, @Nullable Uri uri) {
         this.fileName = fileName;
@@ -29,6 +31,13 @@ public abstract class ImageUiState implements Parcelable {
         this.fileName = fileName;
         this.uri = uri;
         this.content = content;
+    }
+
+    public ImageUiState(@NonNull String fileName, @Nullable Uri uri, byte[] content, boolean temp) {
+        this.fileName = fileName;
+        this.uri = uri;
+        this.content = content;
+        this.temp = temp;
     }
 
 }

@@ -52,6 +52,11 @@ public class StickerUiState extends ImageUiState {
         this.id = id;
     }
 
+    public StickerUiState(long id, @NonNull String fileName, @Nullable Uri uri, byte[] content, boolean temp) {
+        super(fileName, uri, content, temp);
+        this.id = id;
+    }
+
     private StickerUiState(Parcel in) {
         super(Objects.requireNonNull(in.readString()), in.readTypedObject(Uri.CREATOR));
         id = in.readLong();

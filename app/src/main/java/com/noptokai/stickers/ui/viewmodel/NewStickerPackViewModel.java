@@ -8,8 +8,10 @@ import androidx.lifecycle.viewmodel.ViewModelInitializer;
 
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerPackUiState;
 import com.noptokai.stickers.ui.viewmodel.uistate.StickerUiState;
+import com.noptokai.stickers.ui.viewmodel.uistate.TrayImageUiState;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
@@ -62,8 +64,8 @@ public class NewStickerPackViewModel extends StickerPackViewModel {
     }
 
     @Override
-    public void setTrayImage(Uri uri) {
-        getStickerPack().setTrayImage(toTrayImage(uri));
+    public void setTrayImage(TrayImageUiState trayImage) {
+        getStickerPack().setTrayImage(trayImage);
     }
 
     @Override
@@ -72,8 +74,13 @@ public class NewStickerPackViewModel extends StickerPackViewModel {
     }
 
     @Override
-    public void addStickers(List<Uri> uris) {
-        getStickerPack().addStickers(toStickers(uris));
+    public List<Uri> getStickerUris() {
+        return getStickerPack().getStickers().stream().map(StickerUiState::getUri).collect(Collectors.toList());
+    }
+
+    @Override
+    public void addSticker(StickerUiState sticker) {
+        getStickerPack().addSticker(sticker);
     }
 
     @Override

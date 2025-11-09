@@ -46,8 +46,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:textColor="@android:color/black"
-            android:textSize="16sp"
-            tools:text="Pusheen" />
+            android:textSize="16sp" />
 
         <ImageView
             android:id="@+id/sticker_pack_animation_indicator"
@@ -66,8 +65,7 @@
             android:layout_height="match_parent"
             android:layout_marginStart="4dp"
             android:ellipsize="end"
-            android:maxWidth="120dp"
-            tools:text="petellison" />
+            android:maxWidth="120dp" />
 
         <TextView
             android:id="@+id/sticker_pack_list_item_dot"
@@ -81,7 +79,7 @@
             android:text="@string/dot" />
 
         <TextView
-            android:id="@+id/sticker_pack_filesize"
+            android:id="@+id/sticker_pack_file_size"
             style="@style/sticker_packs_list_item_author_style"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"

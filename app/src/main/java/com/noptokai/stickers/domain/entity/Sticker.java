@@ -25,7 +25,7 @@ public class Sticker {
     private String imageFileName;
     private long stickerPackId;
 
-    public Sticker (long id, @NonNull String imageFileName, long stickerPackId){
+    public Sticker(long id, @NonNull String imageFileName, long stickerPackId) {
         this.id = id;
         this.imageFileName = imageFileName;
         this.stickerPackId = stickerPackId;

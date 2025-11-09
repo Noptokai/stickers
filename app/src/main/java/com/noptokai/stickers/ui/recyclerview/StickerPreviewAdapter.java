@@ -18,6 +18,7 @@ import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -26,9 +27,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.facebook.drawee.backends.pipeline.Fresco;
-import com.facebook.drawee.interfaces.DraweeController;
-import com.facebook.drawee.view.SimpleDraweeView;
 import com.noptokai.stickers.R;
 
 import java.util.List;
@@ -46,7 +44,7 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
     private static final float STICKER_PREVIEW_MAX_ALPHA = 1f;
 
     private final LayoutInflater layoutInflater;
-    private final SimpleDraweeView expandedStickerPreview;
+    private final ImageView expandedStickerPreview;
     private final Drawable stickerSelectedBorder;
     private final RecyclerView.OnScrollListener hideExpandedViewScrollListener =
             new RecyclerView.OnScrollListener() {
@@ -73,7 +71,7 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
 
     public StickerPreviewAdapter(
             @NonNull LayoutInflater layoutInflater,
-            @NonNull SimpleDraweeView expandedStickerView,
+            @NonNull ImageView expandedStickerView,
             @NonNull Drawable stickerSelectedBorder,
             @NonNull ActivityResultLauncher<PickVisualMediaRequest> pickStickersLauncher,
             @NonNull List<Uri> stickerUris) {
@@ -102,15 +100,14 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
 
     @Override
     public void onBindViewHolder(@NonNull final StickerPreviewViewHolder vh, final int i) {
-        SimpleDraweeView stickerView = vh.stickerPreviewView;
-        stickerView.setImageResource(R.drawable.sticker_error);
+        ImageView stickerView = vh.stickerPreviewView;
         Uri stickerUri = stickerUris.get(i);
 
         stickerView.setImageURI(stickerUri);
-        setStickerViewOnClickListener(i, stickerUri, stickerView);
+        setStickerViewOnClickListener(stickerUri, stickerView);
 
         if (isSelectionAllowed && isSticker(stickerUri)) {
-            handleViewSelection(i, stickerView);
+            handleViewSelection(stickerView, stickerUri);
         }
         setRecyclerViewWidth();
     }
@@ -146,132 +143,6 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
         notifyDataSetChanged();
     }
 
-    private void handleClick(View view, int position) {
-        if (!selectionTracker.hasSelection()) {
-            if (isStickerPreviewExpanded()) {
-                hideExpandedStickerPreview();
-                return;
-            }
-            showExpandedStickerPreview(view, position);
-        }
-    }
-
-    private void showExpandedStickerPreview(View view, int position) {
-        this.clickedStickerPreview = view;
-        positionExpandedStickerPreview(position);
-
-        final Uri stickerAssetUri = stickerUris.get(position);
-        DraweeController controller = Fresco.newDraweeControllerBuilder()
-                .setUri(stickerAssetUri)
-                .setAutoPlayAnimations(true)
-                .build();
-        expandedStickerPreview.setImageResource(R.drawable.sticker_error);
-        expandedStickerPreview.setController(controller);
-
-        expandedStickerPreview.setVisibility(VISIBLE);
-        recyclerView.setAlpha(EXPANDED_STICKER_PREVIEW_BACKGROUND_ALPHA);
-
-        expandedStickerPreview.setOnClickListener(v -> hideExpandedStickerPreview());
-    }
-
-    private void positionExpandedStickerPreview(int selectedPosition) {
-        // Calculate the view's center (x, y), then use expandedStickerPreview's height and
-        // width to figure out what where to position it.
-        final ViewGroup.MarginLayoutParams recyclerViewLayoutParams =
-                ((ViewGroup.MarginLayoutParams) recyclerView.getLayoutParams());
-        final int recyclerViewLeftMargin = recyclerViewLayoutParams.leftMargin;
-        final int recyclerViewRightMargin = recyclerViewLayoutParams.rightMargin;
-        final int recyclerViewWidth = recyclerView.getWidth();
-        final int recyclerViewHeight = recyclerView.getHeight();
-
-        final StickerPreviewViewHolder clickedViewHolder =
-                (StickerPreviewViewHolder)
-                        recyclerView.findViewHolderForAdapterPosition(selectedPosition);
-        if (clickedViewHolder == null) {
-            hideExpandedStickerPreview();
-            return;
-        }
-        clickedStickerPreview = clickedViewHolder.itemView;
-        final float clickedViewCenterX =
-                clickedStickerPreview.getX()
-                        + recyclerViewLeftMargin
-                        + clickedStickerPreview.getWidth() / 2f;
-        final float clickedViewCenterY =
-                clickedStickerPreview.getY() + clickedStickerPreview.getHeight() / 2f;
-
-        float expandedViewLeftX = clickedViewCenterX - expandedStickerPreview.getWidth() / 2f;
-        float expandedViewTopY = clickedViewCenterY - expandedStickerPreview.getHeight() / 2f;
-
-        // If the new x or y positions are negative, anchor them to 0 to avoid clipping
-        // the left side of the device and the top of the recycler view.
-        expandedViewLeftX = Math.max(expandedViewLeftX, 0);
-        expandedViewTopY = Math.max(expandedViewTopY, 0);
-
-        // If the bottom or right sides are clipped, we need to move the top left positions
-        // so that those sides are no longer clipped.
-        final float adjustmentX =
-                Math.max(
-                        expandedViewLeftX
-                                + expandedStickerPreview.getWidth()
-                                - recyclerViewWidth
-                                - recyclerViewRightMargin,
-                        0);
-        final float adjustmentY =
-                Math.max(expandedViewTopY + expandedStickerPreview.getHeight() - recyclerViewHeight, 0);
-
-        expandedViewLeftX -= adjustmentX;
-        expandedViewTopY -= adjustmentY;
-
-        expandedStickerPreview.setX(expandedViewLeftX);
-        expandedStickerPreview.setY(expandedViewTopY);
-    }
-
-    private void hideExpandedStickerPreview() {
-        if (isStickerPreviewExpanded()) {
-            clickedStickerPreview.setVisibility(VISIBLE);
-            expandedStickerPreview.setVisibility(INVISIBLE);
-            recyclerView.setAlpha(STICKER_PREVIEW_MAX_ALPHA);
-        }
-    }
-
-    private boolean isStickerPreviewExpanded() {
-        return expandedStickerPreview.getVisibility() == VISIBLE;
-    }
-
-    private void setStickerViewOnClickListener(int i, Uri stickerUri, SimpleDraweeView stickerView) {
-        if (isSticker(stickerUri)) {
-            stickerView.setOnClickListener(v -> handleClick(v, i));
-        } else {
-            stickerView.setOnClickListener(v -> pickStickersToAdd());
-        }
-    }
-
-    private void handleViewSelection(int i, SimpleDraweeView stickerView) {
-        if (selectionTracker.isSelected(stickerUris.get(i))) {
-            select(stickerView);
-        } else {
-            unselect(stickerView);
-        }
-    }
-
-    private void select(SimpleDraweeView stickerView) {
-        stickerView.setActivated(true);
-        stickerView.setAlpha(SELECTED_STICKER_PREVIEW_ALPHA);
-        stickerView.setBackground(stickerSelectedBorder);
-    }
-
-    private void unselect(SimpleDraweeView stickerView) {
-        stickerView.setActivated(false);
-        stickerView.setAlpha(STICKER_PREVIEW_MAX_ALPHA);
-        stickerView.setBackground(null);
-    }
-
-    private void pickStickersToAdd() {
-        pickStickersLauncher.launch(new PickVisualMediaRequest.Builder()
-                .setMediaType(new ActivityResultContracts.PickVisualMedia.SingleMimeType(MIME_TYPE_WEBP))
-                .build());
-    }
-
     public void addPickedStickers(final List<Uri> uriList) {
         if (uriList != null && !uriList.isEmpty()) {
             int currentTotalStickers = stickerUris.size();
@@ -281,10 +152,17 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
         }
     }
 
-    private void setRecyclerViewWidth() {
-        if (recyclerViewWidth == 0) {
-            recyclerViewWidth = recyclerView.getWidth();
+    public void addPickedSticker(final Uri uri) {
+        if (uri != null) {
+            stickerUris.add(uri);
+            notifyItemInserted(stickerUris.size() - 1);
         }
+    }
+
+    public void removeStickers(final List<Uri> uris) {
+        stickerUris.removeAll(uris);
+        getSelectionTracker().clearSelection();
+        notifyDataSetChanged();
     }
 
     public Uri getUri(int position) {
@@ -305,9 +183,122 @@ public class StickerPreviewAdapter extends RecyclerView.Adapter<StickerPreviewVi
         notifyItemRemoved(index);
     }
 
-    public void removeUris(List<Uri> uris) {
-        stickerUris.removeAll(uris);
-        getSelectionTracker().clearSelection();
-        notifyDataSetChanged();
+    private void handleClick(View view, Uri uri) {
+        if (!selectionTracker.hasSelection()) {
+            if (isStickerPreviewExpanded()) {
+                hideExpandedStickerPreview();
+                return;
+            }
+            showExpandedStickerPreview(view, uri);
+        }
     }
+
+    private void showExpandedStickerPreview(View view, Uri uri) {
+        this.clickedStickerPreview = view;
+        positionExpandedStickerPreview(uri);
+
+        expandedStickerPreview.setVisibility(VISIBLE);
+        expandedStickerPreview.setImageURI(uri);
+        recyclerView.setAlpha(EXPANDED_STICKER_PREVIEW_BACKGROUND_ALPHA);
+
+        expandedStickerPreview.setOnClickListener(v -> hideExpandedStickerPreview());
+
+    }
+
+    private void positionExpandedStickerPreview(Uri uri) {
+        final StickerPreviewViewHolder clickedViewHolder =
+                (StickerPreviewViewHolder)
+                        recyclerView.findViewHolderForAdapterPosition(stickerUris.indexOf(uri));
+
+        if (clickedViewHolder == null) {
+            hideExpandedStickerPreview();
+            return;
+        }
+        clickedStickerPreview = clickedViewHolder.itemView;
+
+        // 1. Get the absolute coordinates of the clicked view on the screen
+        final int[] clickedViewCoords = new int[2];
+        clickedStickerPreview.getLocationOnScreen(clickedViewCoords);
+
+        // 2. Get the absolute coordinates of the expanded view's PARENT on the screen
+        final View parentView = (View) expandedStickerPreview.getParent();
+        final int[] parentCoords = new int[2];
+        parentView.getLocationOnScreen(parentCoords);
+
+        // 3. Calculate the clicked view's center relative to the PARENT's coordinate system
+        //    We do this by subtracting the parent's screen coordinates from the clicked view's.
+        final float clickedViewCenterX = (clickedViewCoords[0] - parentCoords[0]) + (clickedStickerPreview.getWidth() / 2f);
+        final float clickedViewCenterY = (clickedViewCoords[1] - parentCoords[1]) + (clickedStickerPreview.getHeight() / 2f);
+
+        // 4. Check if getWidth() returns 0 and use a fallback if needed.
+        //    This prevents the view from positioning incorrectly before it's measured.
+        final int expandedViewWidth = expandedStickerPreview.getWidth() != 0
+                ? expandedStickerPreview.getWidth()
+                : (int) expandedStickerPreview.getContext().getResources().getDimension(R.dimen.expanded_sticker_preview_size);
+
+        final int expandedViewHeight = expandedStickerPreview.getHeight() != 0
+                ? expandedStickerPreview.getHeight()
+                : (int) expandedStickerPreview.getContext().getResources().getDimension(R.dimen.expanded_sticker_preview_size);
+
+        // 5. Calculate the top-left position for the expanded view to be centered
+        final float expandedViewLeftX = clickedViewCenterX - (expandedViewWidth / 2f);
+        final float expandedViewTopY = clickedViewCenterY - (expandedViewHeight / 2f);
+
+        // Set the position relative to the parent view.
+        expandedStickerPreview.setX(expandedViewLeftX);
+        expandedStickerPreview.setY(expandedViewTopY);
+    }
+
+    private void hideExpandedStickerPreview() {
+        if (isStickerPreviewExpanded()) {
+            clickedStickerPreview.setVisibility(VISIBLE);
+            expandedStickerPreview.setVisibility(INVISIBLE);
+            recyclerView.setAlpha(STICKER_PREVIEW_MAX_ALPHA);
+        }
+    }
+
+    private boolean isStickerPreviewExpanded() {
+        return expandedStickerPreview.getVisibility() == VISIBLE;
+    }
+
+    private void setStickerViewOnClickListener(Uri uri, ImageView stickerView) {
+        if (isSticker(uri)) {
+            stickerView.setOnClickListener(v -> handleClick(v, uri));
+        } else {
+            stickerView.setOnClickListener(v -> pickStickersToAdd());
+        }
+    }
+
+    private void handleViewSelection(ImageView stickerView, Uri uri) {
+        if (selectionTracker.isSelected(uri)) {
+            select(stickerView);
+        } else {
+            unselect(stickerView);
+        }
+    }
+
+    private void select(ImageView stickerView) {
+        stickerView.setActivated(true);
+        stickerView.setAlpha(SELECTED_STICKER_PREVIEW_ALPHA);
+        stickerView.setBackground(stickerSelectedBorder);
+    }
+
+    private void unselect(ImageView stickerView) {
+        stickerView.setActivated(false);
+        stickerView.setAlpha(STICKER_PREVIEW_MAX_ALPHA);
+        stickerView.setBackground(null);
+    }
+
+    private void pickStickersToAdd() {
+        pickStickersLauncher.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(new ActivityResultContracts.PickVisualMedia.SingleMimeType(MIME_TYPE_WEBP))
+                .build());
+    }
+
+    private void setRecyclerViewWidth() {
+        if (recyclerViewWidth == 0) {
+            recyclerViewWidth = recyclerView.getWidth();
+        }
+    }
+
 }
